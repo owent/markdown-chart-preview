@@ -1,0 +1,98 @@
+# VS Code 原生 Markdown 图表预览扩展执行计划
+
+目标是在 VS Code 的 **Markdown: Open Preview** 和 **Open Preview to the Side** 中直接打开博客原稿。以 `2602.md` 的 **35 个图表实例、3 个外部代码实例**为首个发布验收集。D2 使用随 VSIX 分发的 WASM。默认安装一次即可离线预览，先解决多图文档的调度与刷新，再增加渲染器。
+
+## 对原计划的审阅
+
+| 原分析中的决策或假设 | 核查结果与修订 |
+| --- | --- |
+| 增强内置预览，发布者为 `owent`，最终交付 VSIX | 保留。插件标识拟用 `owent.markdown-chart-preview`。用隔离的 Extension Development Host 验收打包内容，交付 VSIX，由用户决定安装。 |
+| 初步候选为 ECharts、Chart.js、Vega-Lite、D2 | 本次以文章和主题为准，纳入 Mermaid、draw.io、Excalidraw、Plotly、PlantUML 和外部代码。Vega-Lite 是旧提案中的额外引擎，排在文章兼容之后。 |
+| D2 必须随包使用 WASM，npm 包名及宿主兼容待核实 | 已用官方 `@d2lang/d2@0.2.0` 的 Node 入口在本机 VS Code 的 Electron/Node 运行时生成 SVG。保留包内 worker 和配套资源，不探测或下载 D2 CLI。 |
+| PlantUML 可能需要外部工具；Vega 表达式可能需要放宽 CSP | PlantUML 首选内置 headless JS + Viz.js，实测主题资源需要单独装配，本地 include 需要适配。Vega 有官方表达式解释器，列入后续验证。 |
+| 后台输出只能等缓存命中或强制刷新；机器满载可能与同时渲染有关 | 已核对强制刷新会遍历预览。按文档版本合并任务，按宿主合并刷新，给缓存重读、取消和多预览设置验收条件。既往机器满载的原因未经采样，本计划直接约束本扩展能控制的工作。 |
+
+旧决策来源是用户指定的 ZCode 项目记录 `markdown-chart-preview-extension-decisions.md`。本次核对的博客工作副本 HEAD 为 `3bfa8373`，本机 VS Code Stable 为 `1.148.0`（`661626d0`）。下文区分引擎探针实测结果与待压测的预算初值。[文章原稿](https://github.com/owent/blog-hugo/blob/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/source/post/2026/2602.md) · [主题源码](https://github.com/owent/blog-hugo/tree/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/themes/distinctionpp)
+
+## 语法与兼容范围
+
+每种图表都支持 Markdown 图片、本体围栏、带 `src` 的 shortcode 和内联 shortcode。下表的四个数字按这个顺序给出，是跳过说明性代码围栏后从文章原文清点的实例数。11 个不同的被引用文件均在文章目录中找到。
+
+| 类型 | 图片后缀 | 围栏语言 | shortcode 名 | 实例数 | 必验行为 |
+| --- | --- | --- | --- | --- | --- |
+| draw.io | `.drawio`、`.dio` | `drawio` | `drawio` | 1 / 1 / 1 / 1 | 本地 viewer 展示 XML，覆盖未压缩和压缩页，缩放、多页切换、形状资源离线可用 |
+| Mermaid | `.mermaid` | `mermaid` | `mermaid` | 1 / 1 / 1 / 1 | 普通围栏沿用内置 Mermaid；文件和 shortcode 转入同一渲染链，每个实例只绘制一次 |
+| Excalidraw | `.excalidraw` | `excalidraw` | `excalidraw` | 1 / 1 / 1 / 1 | 本地导出 SVG；验证中文、透明背景、场景内嵌图片和自托管字体 |
+| Chart.js | `.chart.json` | `chart`、`chartjs` | `chart` | 1 / 2 / 1 / 1 | 原文的折线、柱形、饼图或环形按各自配置绘制，保留显式颜色 |
+| ECharts | `.echarts.json` | `echarts` | `echarts` | 1 / 2 / 1 / 1 | 二维函数图和 `extensions="gl"` 的三维曲面同页可见 |
+| Plotly.js | `.plotly.json` | `plotly` | `plotly` | 1 / 2 / 1 / 1 | 保留 `data/layout/config`；二维 scatter 与 `gl3d` surface 同页可用 |
+| D2 | `.d2` | `d2` | `d2` | 1 / 1 / 1 / 1 | 根画板、ELK、中文、相对导入和本地图、链接、tooltip、虚线动画与减少动态效果 |
+| PlantUML | `.puml`、`.plantuml` | `plantuml` | `plantuml` | 1 / 1 / 1 / 1 | 单组 `@startuml` / `@enduml`，时序、组件、状态图，主题覆盖和工作区内相对 `!include` |
+| 外部代码 | 其余本地相对非图片文本文件 | — | `codeblock`，单个起始标签带 `src` | 2 / 0 / 1 / 0 | 整文件或 1-based 闭区间；原文 `from=6 to=8` 恰好三行，保留缩进并转义 HTML |
+
+**解析。** 用 markdown-it 的图片 token、围栏规则和受限的 shortcode 块规则。支持同一行的 `{{< chart src="a.chart.json" >}}{{< /chart >}}`、跨行正文、围栏 info 的 `{extensions="gl"}` 和图片标题末尾的属性组。保留带空格的引号值、中文、空 alt、可见标题和 token 行号。普通图片、普通围栏、行内代码、举例用的 `markdown` 围栏、转义的 `{{</* … */>}}`、其他 Hugo shortcode 交回原规则。局部语法错误显示在对应行；未闭合标签不得吞掉下文。
+
+**文件与外观。** 图表后缀优先于外部代码，普通图片保持原生行为。`lang` / `language` 优先于主题的扩展名映射（如 `.py → python`、`.toml → ini`）；未知语言保留安全可读的源码。支持主题中适用的 `id/alt/title/width/height/max-width/max-height/class/style`；校验尺寸和 class，style 只接受安全的展示属性。ECharts、Plotly 缺省高度按主题的 400px。保留图内配色和主题覆盖、窄屏滚动、可访问名称。以主题的浅色画布为参照，在 VS Code 深色和高对比模式验证文字清晰；原生 Mermaid 优先尊重用户的 VS Code 主题配置。[图片与属性解析](https://github.com/owent/blog-hugo/blob/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/themes/distinctionpp/layouts/_default/_markup/render-image.html) · [代码行范围及语言映射](https://github.com/owent/blog-hugo/blob/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/themes/distinctionpp/layouts/partials/code/render.html) · [图表主题默认值](https://github.com/owent/blog-hugo/blob/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/themes/distinctionpp/layouts/partials/diagram-theme.html)
+
+**渲染器和扩展包。** 在扩展内维护一张注册表，声明名称、入口别名、复合后缀、支持的属性、运行位置、按需加载函数和释放函数。新增类型复用同一解析、文件解析器、调度及诊断逻辑。文档中的 `extensions` 按空白分词，只选择已打包的命名能力；未知名称在该图旁提示。
+
+- ECharts 的扩展可叠加。基础包覆盖 2D，一页取所需扩展的并集，每个模块只对同一份 ECharts 核心注册一次。主题默认定义 `gl`、`wordcloud`、`liquidfill`，分别验收；校验 ECharts 和每个插件的 peer dependencies，并用真实图检查兼容性。[主题加载器](https://github.com/owent/blog-hugo/blob/3bfa83737e72d7efd5a259d85242cfc7d23d6bdc/themes/distinctionpp/layouts/partials/after-footer.html) · [ECharts-GL 发布记录](https://github.com/ecomfe/echarts-gl/releases)
+- Plotly 的预构建包共享全局对象。按文档版本先扫描声明，纯默认图用 basic，只有一种扩展且无默认图用兼容的单包，多种扩展或混合默认图用同版本、通过严格 CSP 的覆盖包。候选 strict 包含 `scatter` 和 `surface`。主题名为 `cartesian/geo/gl3d/gl2d/mapbox/finance`。核查时 strict 为 4.3.1，独立 mapbox 包仍为 3.7.0；实施时对照所选版本的 trace 清单，单测旧地图类型和离线地图资源。禁止混装主版本。未通过的能力在兼容表中单列；编辑触发升级时清理旧实例并重绘。[Plotly 官方分包与 trace 清单](https://github.com/plotly/plotly.js/blob/master/dist/README.md) · [mapbox 包元数据](https://registry.npmjs.org/plotly.js-mapbox-dist-min/latest)
+
+## 原生预览中的数据流
+
+1. **宿主同步解析。** 通过 `markdown.markdownItPlugins` 暴露 `extendMarkdownIt(md)` 并返回同一实例，通过 `markdown.previewScripts` 和 `markdown.previewStyles` 贡献本地入口。解析阶段只产生 token；实际 render 阶段读取文档上下文。VS Code 1.148.0 在 tokenize 时的 `env.currentDocument` 为空，render 文档时才提供 URI。把它隔离在适配层，缺失时内联内容仍可用，文件引用给出明确提示。预览可锁定到非活动文件，绝不能以活动编辑器猜测基准目录。保留原生滚动同步和双击定位。[公开扩展接口](https://code.visualstudio.com/api/extension-guides/markdown-extension) · [本机版本的 Markdown 引擎](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/src/markdownEngine.ts)
+2. **宿主异步读文件与编译。** 同步 renderer 命中缓存就输出内容，未命中只登记任务并输出有尺寸的占位。外部文件在宿主通过文档 URI 和 `workspace.fs` 解析；优先使用对应已打开文档的未保存文本。内联依赖相对文章，外部依赖相对被引用的文件。保留 URI scheme/authority，限定当前工作区根；单文件模式以文章目录为界，处理符号链接和多根工作区。记录实际读取的依赖与反向索引；依赖编辑、删除、重建要使相应结果失效。仅在真实预览渲染时启动工作。
+3. **预览脚本只负责显示与交互。** VS Code 1.148.0 原生预览的 Strict CSP 允许宿主加 nonce 的贡献脚本，`default-src 'none'`，未开启 `connect-src/worker-src/unsafe-eval`。文件内容由宿主提供，库和字体来自 VSIX。候选分块先用真实打包验证模块加载；不兼容的库换为预编译本地构建或宿主适配。数据以转义文本或已清理 SVG 传入。首次加载及 `vscode.markdown.updateContent` 后按内容键对照现存节点，清理已删除的图、保留能复用的图。没有给贡献脚本使用的通用私有消息通道，设计无需获取预览面板或更改安全设置。[严格 CSP 与脚本装载](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/src/preview/documentRenderer.ts) · [增量 DOM 更新](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/preview-src/index.ts)
+4. **合并结果回传。** Host 缓存按文档版本成批发布结果。优先让自然编辑更新读取已完成结果；静止文档仍有待显示的结果时，等本批完成或超时，合并调用一次 `markdown.preview.refresh`。该命令会清理 token 缓存，遍历动态和静态预览并请求整页重载。多个预览共用刷新协调器，纯缓存命中、相同错误、已取消版本均不再次触发。满队列或超预算项进入稳定的延后状态，提供手动重试；避免刷新重新入队的循环。把双预览位置、焦点、Plotly 交互状态和重绘次数作为首轮实机检查。[刷新命令](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/src/commands/refreshPreview.ts) · [遍历预览](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/src/preview/previewManager.ts) · [整页重载条件](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/markdown-language-features/src/preview/preview.ts)
+
+## 离线渲染与工具选择
+
+| 引擎 | 首选实现 | 上线前需要处理的差异 |
+| --- | --- | --- |
+| Mermaid | 普通围栏继续使用 VS Code 自带的渲染器。将文件与 shortcode 的已解析内容适配为相同的围栏输入 | 验证插件顺序、用户禁用内置 Mermaid、自定义语言和二次更新。关闭时保留源码并给出启用提示；无需引用 VS Code 安装目录里的私有 chunk。[内置实现](https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/extensions/mermaid-markdown-features/src/markdownMermaid/markdownIt.ts) |
+| Chart.js、ECharts、Plotly | 本地按需加载；DOM、Canvas、WebGL 留在原生预览 | 输入采用纯 JSON。实测 3D 交互、无 GPU 时的局部错误、resize、离屏释放和离线字体/地理数据。 |
+| draw.io、Excalidraw | 随包的只读 viewer、`exportToSvg` 和所需静态资源 | 使用本地 XML/JSON 数据。校验 viewer 的 stencil、压缩页展开大小和资源许可证；导出字体、嵌入图片及首次打开的网络请求均需离线验证。[draw.io 嵌入说明](https://github.com/jgraph/drawio/wiki/Embedding) · [Excalidraw 导出接口](https://docs.excalidraw.com/docs/@excalidraw/excalidraw/api/utils/export) |
+| D2 | 每个宿主至多一个活跃重型编译作业，复用官方包的 Node worker，用有界文件映射传递导入 | 保留 `dist/node-esm/index.js` 旁的 `worker.js` 和包实际引用的资源。用两个独立的同源图测试 SVG ID、引用和 CSS；嵌入时为实例加前缀，并保留安全链接、tooltip 与动画。[D2.js 官方接口](https://github.com/d2lang/d2/tree/master/d2js/js) |
+| PlantUML | 隔离 worker 中使用官方 TeaVM headless 引擎、Viz.js 及同版本主题表，直接调用引擎函数。每个引擎串行复用 | 锁定来源并校验分发文件、许可证和导出函数。为工作区相对 include 验证可控的虚拟文件接口；若需在宿主展开，限定可证明等价的本地语法，覆盖嵌套、相对基准、循环、变更和错误行，其他形式明确诊断。保留默认 `plain` 与文内覆盖。[上游 headless 实现](https://github.com/plantuml/plantuml/tree/a00eddaf700c0681a642ddd11c4f95e0ade8cdc9/plantuml-mcp-js) · [对应主题表](https://github.com/plantuml/plantuml/blob/a00eddaf700c0681a642ddd11c4f95e0ade8cdc9/src/main/teavm/generated/themes.js) |
+| 后续 Vega-Lite | 先将 spec 编译到 Vega，启用 AST，向 View 注入 `vega-interpreter`，限制资源 loader | 独立验证筛选、表达式、交互和 Strict CSP 后列入能力表。首版文章的验收无需它。[Vega-Lite 编译](https://vega.github.io/vega-lite/usage/compile.html) · [Vega CSP 解释器](https://vega.github.io/vega/usage/interpreter/) |
+
+**实测记录（2026-11-30，Windows x64）。** 在临时目录提取锁定的 npm 包，直接运行独立 Node 26.13.1，并用本机 VS Code 的 `Code.exe` 以 `ELECTRON_RUN_AS_NODE=1` 复核关键路径（Node 24.22.1 / Electron 43.8.10）。这些是引擎测试，Extension Development Host 和成品 VSIX 仍待验收。
+
+- D2 0.2.0 的 `renderSVG` 渲染了文章的外部 ELK 文件、围栏、内联 shortcode 源码，以及一个通过 `fs/inputPath` 导入的双文件样例。外部图的 SVG 含中文、原链接、tooltip 和虚线偏移动画。VS Code 运行时复核了 ELK 文件与导入，再调用 `dispose()`。
+- 取 `@plantuml/mcp-js@0.2.4` 内的 `engine.js`，向 `globalThis.Viz` 提供 `@viz-js/viz@3.28.0` 的实例。文章的中文时序图和组件图返回有效 SVG。该包没有 `themes.js`，缺失时即便引擎返回成功，文内主题也会被忽略。载入对应上游提交的主题表后，状态图的 `cerulean-outline` 产生了区别于 `plain` 的蓝色调色板。另建同目录片段测试 `!include`，结果为 `cannot include example-fragment.puml`。产品测试须断言图的内容和颜色。
+
+**仅在内置路径无法覆盖必要功能时引入工具。** 触发条件是有具体失败用例，例如 PlantUML 的本地 include 语义无法保真。先提供受信任用户设置中的兼容工具，再提供用户主动执行的“获取/更新工具”命令。首次打开文章、普通刷新和 D2 都不触发工具下载。
+
+- 安装器读取官方 stable release 元数据（含 tag、draft、prerelease、asset 名和 digest），必要时遍历稳定版本寻找最新兼容版本。按实际运行工具的扩展宿主 `platform/arch`、Linux ABI 与引擎能力选择精确匹配的包；Remote SSH/WSL 以远端为准。区分平台二进制与通用 JAR，后者先检测所需 Java 和布局能力。示例快照中 PlantUML v1.2026.10 有 Linux amd64/arm64、macOS arm64、Windows amd64 原生产物，不能据此推断 Windows arm64 或 macOS x64 也存在。[GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [实查的 PlantUML 发布页](https://github.com/plantuml/plantuml/releases/tag/v1.2026.10)
+- 每个版本/目标单次下载，设大小和超时限制。在扩展 `globalStorageUri` 内暂存，校验官方 SHA-256 或可信签名，限制解包路径和体积，运行版本/样例自检后原子切换。对离线、限流、摘要缺失或错误、平台缺包、下载中断保留现有可用版本，报告具体原因。覆盖伪造元数据夹具和至少一个真实支持目标的安装验收。
+
+## 并发、内存与信任边界
+
+下列数值是**拟定默认值**，用于第一轮压力测试。测试后在计划旁记录机器、基线、实测峰值和调整依据。
+
+| 控制对象 | 初值及作用域 | 达到上限后的行为 |
+| --- | --- | --- |
+| 编译、读取和待办 | 每个 extension host 同时 1 个重型作业（D2 与 PlantUML 共享）、2 个异步读取、最多 32 个待执行作业；文档编辑防抖 250 ms | 同键合并、公平轮转文档；旧版任务取消，新请求替换旧请求。满队列延后并分批推进，限制每个版本的总工作量 |
+| 缓存与工件 | 宿主结果 LRU 同时限制 64 MiB 和 128 项；源文件 1 MiB、单 SVG 输出 4 MiB、每个渲染请求及其递归依赖合计 8 MiB | 在读取、展开、解析、输出各阶段分别计量，超限局部提示；对错误也按版本短暂去重。缓存键含源码、基准 URI、依赖版本、选项、引擎版本及相关主题 |
+| worker 与执行时间 | 单个重型作业 10 s，空闲 30 s 后释放引擎；配置切换或宿主退出时清理 | 到时终止执行单元并回收子 worker，丢弃过期返回。单独记录 WASM/原生内存和宿主 RSS；JS 堆限制和 Promise 超时都不能强制限制这些内存 |
+| 每个预览的 UI | 可见区域优先，同时启动 1 个图；最多保留 2 个活跃 WebGL 图实例；对像素面积、设备像素比、点数、场景元素及解压尺寸预设上限 | `IntersectionObserver` 和页面可见性控制排队，离屏重图释放或替换为静态占位；回到视口重建。同步 JS/布局需要预检，无法靠定时器抢占 |
+| 文档更新与退出 | 静止版本每批结果最多请求一次全局刷新；默认整篇文章的后台工作合为一批 | 以文档版本和就绪签名去重。刷新不延长旧任务生命周期；调用 Chart.destroy、ECharts.dispose、Plotly.purge，断开 observer、撤销 blob URL |
+
+宿主队列覆盖该宿主服务的多个文档和预览。预览脚本的 UI 配额适用于本扩展管理的单个 webview；委托给内置 Mermaid 的绘制由 VS Code 调度，要单测长文与频繁编辑。两个窗口或远程宿主各有自己的预算。宿主无法通过公开接口获得图块的视口位置，重型任务靠有界批次与队列控制，视口调度用于预览侧绘图。
+
+将同一个外部图的读取、依赖解析与编译串成一个作业，整批完成后再刷新。达到内存上限的同一代结果使用延后标记，避免驱逐缓存后又因刷新重复编译。依赖监听器按 URI 复用；仅关闭预览时 Markdown 文档可能仍打开，应根据空闲期限回收无活动引用的 watcher，并在再次渲染时重新校验。首轮预检可从 DPR 2、单画布 4 百万像素、单图 10 万个数据点或 5 千个场景元素、递归依赖最多 32 个文件和 8 层开始，按引擎特性调整并记录实测代价。
+
+未受信任工作区只启用经过验证的内联安全子集。外部进程、下载、跨文件读取及配置中的可执行路径受 Workspace Trust 约束。文件访问统一校验规范化路径、scheme/authority、根边界和符号链接；对不能可靠验证边界的 provider 收窄能力。严格解析 JSON/XML，把嵌入的外链图片、字体、地图等也计入离线检查。清理 SVG 的脚本、事件和危险 URI，对允许的本地引用、片段 ID、渐变、marker、CSS 与可访问性关系做一致重写。验证重复图和错误图相邻时互不影响。[VS Code Workspace Trust](https://code.visualstudio.com/api/extension-guides/workspace-trust)
+
+## 实施顺序与退出条件
+
+| 阶段 | 交付 | 通过条件 |
+| --- | --- | --- |
+| P0 原生预览闭环 | 最小的可打包扩展，接一张内联 Chart.js 和一张外部 D2；覆盖 Strict CSP、宿主队列、缓存、批量刷新 | 隔离用户目录的 VS Code 中从原生预览打开；两个目录的同名文件、锁定预览和活动编辑器各自解析正确。改 D2 文件后同一预览显示新内容，工作区不生成 SVG。冷启动只合并刷新一次，热命中不刷新。验证真实 VSIX 的 worker、分块、资源路径，记录滚动/焦点影响；据实确定最低 `engines.vscode` |
+| P1 文章语法与文件 | 统一 token、属性解析、外部文件解析及代码行范围；从固定版原稿和 11 个资源制备离线 fixture，CI 可独立运行 | 清点为上表 35 + 3；相对路径、嵌套目录、未保存编辑、删除后重建以及无工作区窗口各有测试。普通 Markdown、引用式图片、列表、代码示例和源行定位无回归 |
+| P2 前端图表 | 接入六种前端引擎、扩展名注册表、主题与实例释放 | 原文章六种前端图表的四种入口逐格通过；另测 ECharts 扩展叠加、Plotly 默认、单扩展和混合扩展文档之间切换、压缩 draw.io、字体加载、禁用 WebGL、明暗主题。断开外网冷开文档，检查网络日志和图形内容 |
+| P3 宿主编译 | 完成 D2 与 PlantUML 的依赖跟踪、合并缓存、SVG 清理、样式和必要的 include 适配 | 原文章两种引擎的八个实例；另测相对导入和本地图、PlantUML 本地 include 改动、中文、主题覆盖和重复 SVG ID。错误只影响本块。仅在有未覆盖用例时执行可选工具方案及安装器测试 |
+| P4 资源与发布 | 打包 `owent.markdown-chart-preview` 的 VSIX，附使用说明、离线支持矩阵、第三方 notices 和测试结果 | 锁定依赖，检查 VSIX 中实际文件及体积。干净宿主离线跑整篇文章、最低支持版本和当前版本。桌面 Windows、macOS、Linux 以及 Remote/WSL 分别记实测状态；浏览器版能力单列。最终交付 VSIX |
+
+**压力验收。** 固定输入为原文章、100 个重复块、100 个不同重图、连续 20 次编辑、同时打开 3 个预览、超限输入及单个超时任务。记录宿主与 webview 的 CPU/RSS、事件循环延迟、缓存字节、活跃 worker/GL 实例、刷新次数和首屏耗时。断言并发及队列从未越限、重复键只编译一次、最终显示最后版本、错误不触发重试风暴。压测前后做 10 轮打开/关闭比较；空闲宽限后活动作业、图实例与 watcher 回到基线，缓存留在预算内。分开记录操作系统保留的内存与仍被引用的对象。通过这些检查后再上调并发或扩展默认缓存。
