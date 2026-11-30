@@ -7,8 +7,8 @@ description: 实现、审阅或排查本扩展在 VS Code 原生 Markdown 预览
 
 从现象确定入口、引擎和执行位置。打开[执行计划](../../../PLAN.md)，查对应的兼容矩阵和阶段验收，再核对当前工作区的贡献点、锁文件、实现和可运行脚本。尚无扩展骨架时，设计或审阅任务交付可观察的验收条件；实现任务按授权建立最小可测的原生预览路径。
 
-1. 在原稿中定位图片、围栏、带 `src` 的 shortcode 或内联 shortcode，区分真实例子和代码块内的说明文字。外部引用使用正在渲染的文档 URI。用两个目录的同名文件和锁定预览查错；行范围从 1 开始且含两端。普通图片与无关围栏继续走原规则。
-2. 确认当前 VS Code 的 Strict CSP、增量 DOM 更新和资源路径。Webview 处理可见实例，宿主读文件并运行重型编译。D2 随包使用 WASM，检查实际 VSIX 内的 worker。Plotly 混合类型核对同版本 trace，PlantUML 主题覆盖检查 SVG 实际配色和中文。本地 include 失败须记录具体输入和诊断。
+1. 在原稿中定位图片、围栏、带 `src` 的 shortcode 或内联 shortcode，区分真实例子和代码块内的说明文字。识别后缀前剥离查询串与锚点，独立成段的图表或代码图片解包 `<p>` 保留 `.code-line` 行高。外部引用使用正在渲染的文档 URI。用两个目录的同名文件和锁定预览查错；行范围从 1 开始且含两端。普通图片与无关围栏继续走原规则。
+2. 确认当前 VS Code 的 Strict CSP（无 `connect-src`/`worker-src`/`blob:` 图，禁用预览侧 `fetch`/`XHR`，离线验收须断网）、`morphdom` 先于 `vscode.markdown.updateContent` 比对宿主子节点，以及 `import.meta.url` 资源路径。Webview 处理可见实例，宿主读文件并按需运行重型编译。D2 随包使用 WASM，检查实际 VSIX 内的 worker。Plotly 混合类型核对同版本 trace，PlantUML 主题覆盖检查 SVG 实际配色和中文。本地 include 失败须记录具体输入和诊断。
 3. 复用共享队列与缓存；给同键重复引用、编辑取消、超时和淘汰分别观察任务数量。对三预览重复开关，检查活跃 worker、WebGL、watcher、内存及全局刷新。写明预算作用于宿主还是单个 webview，沿用计划中的默认初值和实测状态。
 4. 用 `Markdown: Open Preview` 或 `Open Preview to the Side` 验证实际画面、源码定位、输入变化与相邻正常块。断网冷启动检查库、字体和 worker。仅 Node 生成 SVG 时记录该层的结果。涉及打包时解包 VSIX 核对资源，并在隔离用户配置中验收。
 

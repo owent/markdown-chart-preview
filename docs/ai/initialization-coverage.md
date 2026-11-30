@@ -4,7 +4,7 @@
 
 2026-11-30 于工程根核对初始化笔记的 C00–C23 共 24 章，并增加写作规范 W01、既有产品约束 P01。下表按独立子项计数，章节标题不重复计数。149 项中已覆盖 131、不适用 18、待处理 0、阻塞 0。没有未映射的输入章节。本次验收范围是项目规则、技能及其可用性；产品 P0–P4 的状态仍以 [PLAN.md](../../PLAN.md) 为准。
 
-- 初始清单仅含 AGENTS.md 和 PLAN.md，git status 返回 128（当前目录没有 Git 元数据）。核对原有五项约束后扩展根入口，两份用户笔记的原文件摘要记录在[来源索引](source-index.md)。
+- 初始清单仅含 AGENTS.md 和 PLAN.md，当时 `git status` 返回 128（尚无 Git 元数据）；随后提交 `42ea282` 已初始化本地 Git 仓库。核对原有五项约束后扩展根入口，两份用户笔记的原文件摘要记录在[来源索引](source-index.md)。
 - 从根运行 `python docs/ai/check_rules.py`，并对三个技能分别运行本机 skill-creator 的 `quick_validate.py`。成功返回 0。另在临时副本分别引入失效相对链接、技能名不匹配与重复覆盖 ID，均按预期返回 1。未把示例故障写回工程。
 - 客户端测试使用本机 Codex 的 `skills/list` 和 `debug prompt-input`，验证根、子目录、单次根标记、同名与禁用行为。独立只读工作者完成配对回放与额外留出任务。[方法、结果和未测范围](skill-evaluation.md)
 - [根入口](../../AGENTS.md)、[技能索引](../../.agents/skills/README.md)、[工程规程](workflow.md)、[终端工具](terminal.md) 与[写作参考](../../.agents/skills/project-writing/references/writing-guidance.md)为本表实际落点。表中的 Skill 文件以索引所在目录为基准，工程文档以本目录为基准。

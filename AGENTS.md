@@ -17,7 +17,7 @@
 
 ## 工作区与完成条件
 
-从工程根执行命令。先用 `rg --files --hidden -g '!.git'` 检查现有入口。初始化时只有设计与协作文件，尚无扩展 manifest、锁文件、产品测试或 CI；后续出现这些文件时以实际脚本为准。项目规则的本地检查使用 `python docs/ai/check_rules.py`（Python 3.9+、PyYAML）。无 Git 时从子目录启动 Codex CLI，可在当次命令加 `-c 'project_root_markers=["AGENTS.md"]'`。
+从工程根执行命令。先用 `rg --files --hidden -g '!.git'` 检查现有入口。初始化时只有设计与协作文件，尚无扩展 manifest、锁文件、产品测试或 CI；后续出现这些文件时以实际脚本为准。项目规则的本地检查使用 `python docs/ai/check_rules.py`（Python 3.9+、PyYAML）。在导出无 `.git` 的副本中从子目录启动 Codex CLI 时，可在当次命令加 `-c 'project_root_markers=["AGENTS.md"]'`。
 
 尽可能优先使用已安装且适用的现代 CLI。搜索用 `rg`，文件筛选、分段阅读、替换分别优先 `fd`、`bat`、`sd`，JSON 用 `jq`，YAML 用 Mike Farah 的 `yq`；缺失时使用 PowerShell 原生命令或当前工具的补丁接口。[完整工具清单与 Windows 执行约定](docs/ai/terminal.md)
 

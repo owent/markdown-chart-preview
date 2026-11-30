@@ -14,7 +14,7 @@
 
 | 客户端 | 当前处置与复核条件 |
 | --- | --- |
-| Codex Desktop / CLI | 当前项目使用。共享入口为根 AGENTS.md，项目 Skills 在 .agents/skills。无 Git 元数据时默认从工程根启动；要从子目录启动，可仅对该次 CLI 指定 `-c 'project_root_markers=["AGENTS.md"]'`。不修改用户全局设置。详见[实测](skill-evaluation.md) |
+| Codex Desktop / CLI | 当前项目使用。共享入口为根 AGENTS.md，项目 Skills 在 .agents/skills。工程已建立 `.git`（`42ea282`），子目录可按 Git 根识别项目；若在无 `.git` 的导出副本中从子目录启动，可仅对该次 CLI 指定 `-c 'project_root_markers=["AGENTS.md"]'`。不修改用户全局设置。详见[实测](skill-evaluation.md) |
 | Claude Code | 本工程没有 Claude 专属入口或已指定的目标会话。采用时核对实际版本、加载顺序、flags 和上下文界面；必要时创建只导入根规则的 CLAUDE.md，并验证路径规则、导入层数和实际技能目录 |
 | VS Code Copilot | VS Code 是插件运行宿主，没有已指定的 Copilot 开发会话。启用时区分 Local 与 Agent Host，验证共享 Skills、根/嵌套规则开关与实际调用 |
 | OpenCode、Kilo Code | 两者均无项目配置。启用哪一个就验证它的规则来源、Skills 边界、信任与 CLI/IDE 差异 |
