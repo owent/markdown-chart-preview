@@ -15,6 +15,10 @@
 - 用扩展实际使用的 Markdown 解析器检查了两份使用手册，每份包含 17 段示例和 53 个图表或代码块。检查覆盖样例文件、代码行号及渲染器的输入格式，5 个不同的行内 D2 和 PlantUML 示例均编译出 SVG。Windows 使用修订后的图形脚本再次通过成品 VSIX 的原稿与进阶用例，预览外部 HTTP(S) 请求为 0。 [使用手册](usage.zh-CN.md)
 - Windows 成品 VSIX 验收检查了 VS Code 设置面板中的主题下拉菜单，并在打开的预览中切换 Light Modern、Dark Modern 及与编辑器相反的固定配色。实测项目包括 Chart.js 显式系列颜色的像素、ECharts 和 Plotly 标签颜色、D2 和 PlantUML 的 SVG 配色、显式 PlantUML `plain` 主题、Excalidraw 明暗 SVG 导出及 draw.io 控件颜色。普通 Markdown 未加载图表引擎。 [主题用法](usage.zh-CN.md#预览主题)
 
+## 截图采集
+
+图集使用 Windows VS Code 1.148.0、Light Modern 工作台主题和实际安装的 VSIX。运行 `node test/vsix-smoke.mjs <Code 可执行文件> <out/cli.js> --screenshots` 可复拍。测试在隔离配置的原生预览中逐一打开示例，等待图表绘制后，将 PNG 写入 `.local/gallery-preview`。 [渲染效果](../README.zh-CN.md#渲染效果)
+
 ## 压力验收
 
 三个原生预览同时打开。100 个相同图块首次仅编译一次，100 个不同图块首次完成 32 张，余项通过重试命令分批完成。连续 20 次编辑后显示第 20 版，1 MiB 超限局部报告。10 轮开关后，等待 worker 空闲回收，观察到活跃任务、待办、文件监听和活跃 worker 均为 0。单个 WebGL webview 实测最多同时保留 2 张图。单任务超时路径由挂起 worker 回归测试覆盖。

@@ -21,7 +21,7 @@
 | 中英文文档 | 已完成，已核对商店包 | 商店 0.2.0 包已采用英文详情页，并附中英文使用手册。VSIX 还附有中英文执行计划、验收记录和第三方声明。 [完整使用手册](docs/usage.zh-CN.md) |
 | 预览主题设置 | 已完成，Windows 已验收 | 设置面板默认 Follow VS Code，也可固定 Light 或 Dark。成品 VSIX 验收覆盖三种模式的切换、图内显式配色和各渲染器的主题行为。 [主题用法](docs/usage.zh-CN.md#预览主题) |
 | 渲染并发配置 | 已完成并验证 | Windows、Linux 离线桌面和 Remote/WSL 的成品 VSIX 均通过全文和设置即时更新。Windows 三预览压力测试的宿主活动任务峰值为 2、队列峰值为 32。100 个不同图经重试全部完成，关闭并空闲后任务、监听器和 worker 均归零。 [验收记录](docs/verification.zh-CN.md#压力验收) |
-| 发布版本 | 0.3.0 | 新增可配置的并发上限，Chart.js 和 WebGL 图滚出视口时释放画布。用 `npm run package:vsix` 生成 VSIX。 |
+| 发布版本 | 0.3.1 | 为八种渲染器补充原生预览截图，并加入英文商店详情和中英文手册。 [渲染效果](README.zh-CN.md#渲染效果) |
 | Marketplace 上传 | 0.3.0 已提交验证 | 发布者后台已接收 `v0.3.0` 的 VSIX，上传后显示 Verifying。 [发布者后台](https://marketplace.visualstudio.com/manage/publishers/owent) |
 
 完成新的验收后更新本表及[验收记录](docs/verification.zh-CN.md)。Vega-Lite 属于后续范围。当前 PlantUML 静态相对 include 由内置引擎覆盖，外部工具安装器的触发条件尚未成立。

@@ -128,6 +128,8 @@ ECharts and Plotly default to `height=400px`. Use an explicit `height=auto` and 
 
 ### Chart.js
 
+![Grouped bars comparing API and worker requests across six months](../images/previews/chartjs.png)
+
 Provide a strict JSON object with a supported `type` and a `data.datasets` array. Each dataset needs a `data` array and can override its `type`. Supported types are `bar`, `bubble`, `doughnut`, `line`, `pie`, `polarArea`, `radar`, and `scatter`. Built-in options such as `options.plugins.legend` work with JSON values. JavaScript callbacks and custom plugin code are unavailable.
 
 ````markdown
@@ -157,6 +159,8 @@ Provide a strict JSON object with a supported `type` and a `data.datasets` array
 ````
 
 ### ECharts
+
+![Two smoothed request-volume lines with shaded areas](../images/previews/echarts.png)
 
 Provide a strict JSON ECharts option object. The preview loads `gl` for supported 3D and GL series, `wordcloud` for `wordCloud`, and `liquidfill` for `liquidFill`. You can also request these explicitly, for example `extensions="wordcloud liquidfill"`. Use JSON-compatible options and embedded raster data URLs for image symbols and textures.
 
@@ -204,6 +208,8 @@ Provide a strict JSON ECharts option object. The preview loads `gl` for supporte
 
 ### Plotly.js
 
+![Interactive 3D terrain surface shown from an angled view](../images/previews/plotly.png)
+
 Provide a strict JSON object with `data` and optional `layout` and `config`. The basic bundle covers `scatter`, `bar`, and `pie`. When all Plotly blocks declare the same single option, the document loads that bundle. Other combinations load a broader bundle as needed. Geo traces use packaged topology. Supply custom `geojson` as an embedded object. Tile maps such as `scattermap`, `scattermapbox`, and MapLibre maps are unavailable offline.
 
 | `extensions` option | Example trace |
@@ -246,6 +252,8 @@ Provide a strict JSON object with `data` and optional `layout` and `config`. The
 
 ### Mermaid
 
+![Request validation flowchart with accept and revise branches](../images/previews/mermaid.png)
+
 Use Mermaid source and keep VS Code's built-in Mermaid support enabled. The native preview supplies the renderer and theme. Plain Mermaid fences use the built-in integration. A fence with attributes, an image reference, or a shortcode uses the same renderer through this extension.
 
 ````markdown
@@ -265,6 +273,8 @@ flowchart LR
 ````
 
 ### draw.io
+
+![Ingest, queue, and storage pipeline with native viewer controls](../images/previews/drawio.png)
 
 Paste or reference a raw `mxGraphModel`, or an `mxfile` with compressed or uncompressed pages. `page=0` opens the first page and `page=1` opens the second when present. The read-only preview lets you select pages and zoom. Basic, flowchart, and BPMN stencils are packaged. Embed raster images as data URLs. XML doctypes and entities are unsupported.
 
@@ -299,6 +309,8 @@ Paste or reference a raw `mxGraphModel`, or an `mxfile` with compressed or uncom
 ````
 
 ### Excalidraw
+
+![Hand-drawn workflow from draft to review and shipment](../images/previews/excalidraw.png)
 
 Use an Excalidraw scene in JSON. It needs an `elements` array. Keep any image data in the scene's `files` map as embedded PNG, JPEG, GIF, or WebP. The preview exports the scene to SVG and uses packaged fonts. Embeddable or iframe elements and network fonts are unavailable.
 
@@ -340,6 +352,8 @@ Use an Excalidraw scene in JSON. It needs an `elements` array. Keep any image da
 
 ### D2
 
+![Client and API gateway connected to a cache and database](../images/previews/d2.png)
+
 Write a D2 diagram. The extension uses the bundled WASM compiler with ELK layout. A file or inline diagram can reference a local D2 file with a static `...@shared.d2` import and a local raster with `icon: "./icon.png"`. Each nested path is relative to the file that declares it. Supported image formats are PNG, JPEG, GIF, and WebP, including embedded data URLs. Diagram links can use `https://`, `mailto:`, and local fragments.
 
 ````markdown
@@ -359,6 +373,8 @@ a -> b: Review
 ````
 
 ### PlantUML
+
+![Sequence diagram for checkout and payment approval](../images/previews/plantuml.png)
 
 Provide one `@startuml` / `@enduml` diagram. The default palette follows the preview theme. Use a literal theme such as `!theme plain` or `!theme cerulean-outline` inside the root diagram. For static local includes, use `!include`, `!include_once`, or `!include_many`. A repeated `!include` reports an error, `!include_once` skips subsequent copies, and `!include_many` allows repeats. Quote paths with spaces. Included fragments omit the wrappers. URL includes, dynamic includes, and the excluded `sunlust` theme produce a diagnostic.
 

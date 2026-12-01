@@ -4,7 +4,7 @@
 
 Render charts, diagrams, and referenced code offline in VS Code's built-in Markdown preview. In the VS Code desktop app (1.148.0 or later), open a Markdown file and run **Markdown: Open Preview** or **Markdown: Open Preview to the Side**.
 
-[Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) · [Complete usage guide](docs/usage.md)
+[Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) · [Rendering gallery](#rendering-gallery) · [Complete usage guide](docs/usage.md)
 
 ````markdown
 ```chart
@@ -17,6 +17,42 @@ Render charts, diagrams, and referenced code offline in VS Code's built-in Markd
 
 {{< codeblock src="./example.py" from="6" to="8" >}}
 ````
+
+## Rendering gallery
+
+These screenshots show the installed VSIX in the native Markdown preview in VS Code 1.148.0 with the default Follow VS Code theme. Open an image to view it at full size.
+
+### Chart.js
+
+[![Grouped bars comparing API and worker requests across six months](images/previews/chartjs.png)](images/previews/chartjs.png)
+
+### ECharts
+
+[![Two smoothed request-volume lines with shaded areas](images/previews/echarts.png)](images/previews/echarts.png)
+
+### Plotly.js
+
+[![Interactive 3D terrain surface shown from an angled view](images/previews/plotly.png)](images/previews/plotly.png)
+
+### Mermaid
+
+[![Request validation flowchart with accept and revise branches](images/previews/mermaid.png)](images/previews/mermaid.png)
+
+### draw.io
+
+[![Ingest, queue, and storage pipeline with native viewer controls](images/previews/drawio.png)](images/previews/drawio.png)
+
+### Excalidraw
+
+[![Hand-drawn workflow from draft to review and shipment](images/previews/excalidraw.png)](images/previews/excalidraw.png)
+
+### D2
+
+[![Client and API gateway connected to a cache and database](images/previews/d2.png)](images/previews/d2.png)
+
+### PlantUML
+
+[![Sequence diagram for checkout and payment approval](images/previews/plantuml.png)](images/previews/plantuml.png)
 
 ## Preview theme
 

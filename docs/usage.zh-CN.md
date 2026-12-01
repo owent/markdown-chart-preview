@@ -128,6 +128,8 @@ ECharts 和 Plotly 的默认高度为 `400px`。需要按宽高比布局时显�
 
 ### Chart.js
 
+![按月份比较 API 和 Worker 请求量的分组柱状图](../images/previews/chartjs.png)
+
 输入严格 JSON，包含受支持的 `type` 和 `data.datasets` 数组。每个数据集需要 `data` 数组，也可单独覆盖 `type`。支持 `bar`、`bubble`、`doughnut`、`line`、`pie`、`polarArea`、`radar` 和 `scatter`。`options.plugins.legend` 等内置选项可以使用 JSON 值。预览不执行 JavaScript 回调和自定义插件代码。
 
 ````markdown
@@ -157,6 +159,8 @@ ECharts 和 Plotly 的默认高度为 `400px`。需要按宽高比布局时显�
 ````
 
 ### ECharts
+
+![带半透明填充的两条请求量平滑曲线](../images/previews/echarts.png)
 
 输入严格 JSON 格式的 ECharts option 对象。受支持的 3D 和 GL 系列会加载 `gl`，`wordCloud` 系列会加载 `wordcloud`，`liquidFill` 系列会加载 `liquidfill`。也可以用 `extensions="wordcloud liquidfill"` 等属性显式加载。选项须能用 JSON 表达，图片符号和纹理使用内嵌位图数据 URL。
 
@@ -204,6 +208,8 @@ ECharts 和 Plotly 的默认高度为 `400px`。需要按宽高比布局时显�
 
 ### Plotly.js
 
+![从斜上方查看的交互式三维地形曲面](../images/previews/plotly.png)
+
 输入严格 JSON，包含 `data` 数组，可附加 `layout` 和 `config`。基础包支持 `scatter`、`bar`、`pie`。当文档中所有 Plotly 块都声明同一个单独选项时，会加载对应的包。其他组合会按需加载覆盖范围更广的包。地理轨迹使用随附地理数据，自定义 `geojson` 应直接写成对象。`scattermap`、`scattermapbox` 和 MapLibre 等在线瓦片地图不可离线渲染。
 
 | `extensions` 选项 | 轨迹示例 |
@@ -246,6 +252,8 @@ ECharts 和 Plotly 的默认高度为 `400px`。需要按宽高比布局时显�
 
 ### Mermaid
 
+![包含通过和要求修改两条分支的请求校验流程图](../images/previews/mermaid.png)
+
 输入 Mermaid 源码，并启用 VS Code 内置的 Mermaid 支持。原生预览提供渲染器和主题。无属性围栏使用内置集成，带属性的围栏、图片引用和 shortcode 通过本扩展调用同一渲染器。
 
 ````markdown
@@ -265,6 +273,8 @@ flowchart LR
 ````
 
 ### draw.io
+
+![带预览控件的采集、排队与存储流程图](../images/previews/drawio.png)
 
 可粘贴或引用原始 `mxGraphModel`，也可使用包含压缩页或未压缩页的 `mxfile`。`page=0` 打开第一页，有第二页时可用 `page=1`。只读预览支持切换页面和缩放。随扩展提供基础图形、流程图和 BPMN 图形库。位图请使用内嵌数据 URL。预览不支持 XML 文档类型和实体。
 
@@ -299,6 +309,8 @@ flowchart LR
 ````
 
 ### Excalidraw
+
+![从起草、审阅到交付的手绘流程图](../images/previews/excalidraw.png)
 
 使用 Excalidraw 场景导出的 JSON，其中必须包含 `elements` 数组。在场景的 `files` 映射中保留内嵌 PNG、JPEG、GIF 或 WebP 数据。预览将场景转换为 SVG，并使用随包字体。预览不加载嵌入网页、iframe 元素或网络字体。
 
@@ -340,6 +352,8 @@ flowchart LR
 
 ### D2
 
+![客户端通过 API 网关访问缓存与数据库的架构图](../images/previews/d2.png)
+
 输入 D2 源码。扩展使用随包 WASM 编译器和 ELK 布局。文件或行内图可以用静态导入 `...@shared.d2` 引用本地 D2 文件，或用 `icon: "./icon.png"` 读取本地位图。每级引用都相对于声明它的文件。支持 PNG、JPEG、GIF、WebP 和这些格式的内嵌数据 URL。图中链接支持 `https://`、`mailto:` 和当前页面片段。
 
 ````markdown
@@ -359,6 +373,8 @@ a -> b: Review
 ````
 
 ### PlantUML
+
+![下单及支付授权的时序图](../images/previews/plantuml.png)
 
 输入由一组 `@startuml` 和 `@enduml` 包裹的图。默认配色跟随预览主题，在主图中可用 `!theme plain` 或 `!theme cerulean-outline` 等语句指定随包主题。静态本地包含支持 `!include`、`!include_once` 和 `!include_many`。重复执行 `!include` 会报错，`!include_once` 跳过后续副本，`!include_many` 允许重复。带空格的路径用引号包裹。被包含的片段省略图的起止标签。URL 包含、动态包含及已排除的 `sunlust` 主题会产生诊断。
 

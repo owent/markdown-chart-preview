@@ -9,13 +9,14 @@ import { runAdvanced } from './advanced-preview.mjs';
 import { runPressure } from './pressure-preview.mjs';
 
 const [appArg, cliArg, ...flags] = process.argv.slice(2);
-if (!appArg || !cliArg || flags.some((flag) => !['--no-workspace', '--no-webgl', '--development', '--pressure', '--advanced-only', '--pressure-only', '--remote-wsl'].includes(flag))) {
-  throw Error('Usage: node test/vsix-smoke.mjs <Code executable> <VS Code out/cli.js> [--no-workspace] [--no-webgl] [--development] [--pressure] [--advanced-only] [--pressure-only] [--remote-wsl]');
+if (!appArg || !cliArg || flags.some((flag) => !['--no-workspace', '--no-webgl', '--development', '--pressure', '--advanced-only', '--pressure-only', '--remote-wsl', '--screenshots'].includes(flag))) {
+  throw Error('Usage: node test/vsix-smoke.mjs <Code executable> <VS Code out/cli.js> [--no-workspace] [--no-webgl] [--development] [--pressure] [--advanced-only] [--pressure-only] [--remote-wsl] [--screenshots]');
 }
 const noWorkspace = flags.includes('--no-workspace');
 const noWebgl = flags.includes('--no-webgl');
 const development = flags.includes('--development');
 const pressureOnly = flags.includes('--pressure-only');
+const screenshots = flags.includes('--screenshots');
 const remote = flags.includes('--remote-wsl');
 const remoteDistro = process.env.MARKDOWN_CHART_TEST_WSL_DISTRO;
 const remoteServer = process.env.MARKDOWN_CHART_TEST_WSL_SERVER;
@@ -219,7 +220,7 @@ try {
   } else assert.ok(development ? sameFile(versions.installed, resolve('.')) : versions.installed.toLowerCase().startsWith(extensions.toLowerCase()), JSON.stringify(versions));
   console.log(`PASS ${remote ? 'Remote/WSL workspace host' : development ? 'Extension Development Host' : 'installed VSIX'} (${JSON.stringify(versions)})`);
 
-  if (!flags.includes('--advanced-only') && !pressureOnly) {
+  if (!flags.includes('--advanced-only') && !pressureOnly && !screenshots) {
 
   await driver('open', plain);
   await driver('command', 'markdown.showPreviewToSide');
@@ -400,7 +401,7 @@ try {
     console.log(`PASS pinned article: ${noWebgl ? 'local WebGL diagnostics with all remaining charts and code blocks' : '35 chart instances and 3 external code blocks'}`);
   }
   }
-  if (!noWorkspace && !noWebgl && !pressureOnly) {
+  if (!noWorkspace && !noWebgl && !pressureOnly && !screenshots) {
     await runAdvanced({ workspace, driver, until, frameFor, count, noWebgl });
     await driver('openThemeSettings');
     const themeSelect = page.locator('.settings-editor .setting-item-control select').filter({ has: page.locator('option', { hasText: 'Follow VS Code' }) });
@@ -411,6 +412,10 @@ try {
     console.log('PASS theme dropdown in VS Code Settings');
   }
   if (pressureOnly || flags.includes('--pressure')) await runPressure({ workspace, driver, until, frameFor, count, browser });
+  if (screenshots) {
+    const { captureGallery } = await import('./gallery-preview.mjs');
+    await captureGallery({ workspace, driver, frameFor, until });
+  }
   console.log(`Preview external HTTP(S) requests: ${JSON.stringify(externalRequests)}`);
   assert.deepEqual(externalRequests, []);
   await fs.writeFile(join(root, 'chart-preview.log'), await readLogs());

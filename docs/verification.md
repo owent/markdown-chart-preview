@@ -15,6 +15,10 @@ On 2026-12-01, the native Markdown preview was tested on Windows x64 in VS Code 
 - The extension's Markdown parser checked 17 example snippets with 53 blocks in each usage guide. The check resolved the fixture files, validated code ranges and renderer source formats, and compiled all five distinct inline D2 and PlantUML examples to SVG. The Windows installed-VSIX run with the updated smoke test passed the article and the advanced cases again, with zero external preview HTTP(S) requests. [Usage guide](usage.md)
 - The Windows installed-VSIX smoke test checked the theme dropdown in VS Code Settings and switched between Light Modern, Dark Modern, and opposite fixed palettes in open previews. It checked Chart.js pixels with an authored series color, ECharts and Plotly label fills, D2 and PlantUML SVG colors, the explicit PlantUML `plain` theme, Excalidraw's light and dark SVG export, and the draw.io control colors. No chart engine loaded in plain Markdown. [Theme usage](usage.md#preview-theme)
 
+## Screenshot capture
+
+The gallery uses the installed VSIX in native Windows VS Code 1.148.0 with the Light Modern workbench theme. To reproduce the captures, run `node test/vsix-smoke.mjs <Code executable> <out/cli.js> --screenshots`. The test opens each example in an isolated preview, waits for the chart, and writes PNG files to `.local/gallery-preview`. [Rendering gallery](../README.md#rendering-gallery)
+
 ## Stress test
 
 Three native previews were open at once. The first run compiled 100 identical chart blocks once. For 100 distinct blocks, it completed 32 in the first batch and processed the rest in batches with the retry command. The preview showed the final revision after 20 consecutive edits and reported the 1 MiB limit within the affected block. After ten open-and-close cycles and the worker idle period, active tasks, pending tasks, file watchers, and active workers all returned to zero. A single webview held at most two WebGL figures at once. A regression test with a stalled worker covers the per-task timeout.

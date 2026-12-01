@@ -4,7 +4,7 @@
 
 在 VS Code 内置 Markdown 预览中绘制图表和显示外部代码。打开 Markdown 后运行 `Markdown: Open Preview` 或 `Markdown: Open Preview to the Side`。支持 VS Code `1.148.0` 起的桌面扩展宿主。
 
-[从 VS Code Marketplace 安装](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) · [完整使用手册](docs/usage.zh-CN.md)
+[从 VS Code Marketplace 安装](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) · [渲染效果](#渲染效果) · [完整使用手册](docs/usage.zh-CN.md)
 
 ````markdown
 ```chart
@@ -17,6 +17,42 @@
 
 {{< codeblock src="./example.py" from="6" to="8" >}}
 ````
+
+## 渲染效果
+
+以下截图来自 VS Code 1.148.0 原生 Markdown 预览，使用已安装的 VSIX 和默认的 Follow VS Code 模式。点击图片可以查看原尺寸。
+
+### Chart.js
+
+[![按月份比较 API 和 Worker 请求量的分组柱状图](images/previews/chartjs.png)](images/previews/chartjs.png)
+
+### ECharts
+
+[![带半透明填充的两条请求量平滑曲线](images/previews/echarts.png)](images/previews/echarts.png)
+
+### Plotly.js
+
+[![从斜上方查看的交互式三维地形曲面](images/previews/plotly.png)](images/previews/plotly.png)
+
+### Mermaid
+
+[![包含通过和要求修改两条分支的请求校验流程图](images/previews/mermaid.png)](images/previews/mermaid.png)
+
+### draw.io
+
+[![带预览控件的采集、排队与存储流程图](images/previews/drawio.png)](images/previews/drawio.png)
+
+### Excalidraw
+
+[![从起草、审阅到交付的手绘流程图](images/previews/excalidraw.png)](images/previews/excalidraw.png)
+
+### D2
+
+[![客户端通过 API 网关访问缓存与数据库的架构图](images/previews/d2.png)](images/previews/d2.png)
+
+### PlantUML
+
+[![下单及支付授权的时序图](images/previews/plantuml.png)](images/previews/plantuml.png)
 
 ## 预览主题
 
