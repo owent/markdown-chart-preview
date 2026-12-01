@@ -9,22 +9,40 @@ import { runAdvanced } from './advanced-preview.mjs';
 import { runPressure } from './pressure-preview.mjs';
 
 const [appArg, cliArg, ...flags] = process.argv.slice(2);
-if (!appArg || !cliArg || flags.some((flag) => !['--no-workspace', '--no-webgl', '--development', '--pressure', '--advanced-only', '--pressure-only'].includes(flag))) {
-  throw Error('Usage: node test/vsix-smoke.mjs <Code.exe> <VS Code out/cli.js> [--no-workspace] [--no-webgl] [--development] [--pressure] [--advanced-only] [--pressure-only]');
+if (!appArg || !cliArg || flags.some((flag) => !['--no-workspace', '--no-webgl', '--development', '--pressure', '--advanced-only', '--pressure-only', '--remote-wsl'].includes(flag))) {
+  throw Error('Usage: node test/vsix-smoke.mjs <Code executable> <VS Code out/cli.js> [--no-workspace] [--no-webgl] [--development] [--pressure] [--advanced-only] [--pressure-only] [--remote-wsl]');
 }
 const noWorkspace = flags.includes('--no-workspace');
 const noWebgl = flags.includes('--no-webgl');
 const development = flags.includes('--development');
 const pressureOnly = flags.includes('--pressure-only');
+const remote = flags.includes('--remote-wsl');
+const remoteDistro = process.env.MARKDOWN_CHART_TEST_WSL_DISTRO;
+const remoteServer = process.env.MARKDOWN_CHART_TEST_WSL_SERVER;
+const remoteResolver = process.env.MARKDOWN_CHART_TEST_WSL_RESOLVER_VSIX;
+if (remote && (process.platform !== 'win32' || noWorkspace || development || !remoteDistro || !remoteServer || !remoteResolver)) {
+  throw Error('Remote/WSL mode requires Windows, a prepared isolated WSL server and resolver VSIX, and a workspace.');
+}
 const app = resolve(appArg);
 const cli = resolve(cliArg);
 const vsix = resolve('dist/markdown-chart-preview.vsix');
-await fs.mkdir('.local', { recursive: true });
-const root = await fs.mkdtemp(resolve('.local/vsix-'));
+function callWsl(args) {
+  const child = spawnSync('wsl.exe', ['-d', remoteDistro, '--', ...args], { timeout: 45_000, encoding: 'utf8', windowsHide: true });
+  assert.equal(child.status, 0, `${child.error ?? ''} ${child.stdout} ${child.stderr}`);
+  return child.stdout.trim();
+}
+const workDir = resolve(process.env.MARKDOWN_CHART_TEST_TMP ?? '.local');
+await fs.mkdir(workDir, { recursive: true });
+const root = await fs.mkdtemp(join(workDir, 'vsix-'));
 const profile = join(root, 'user-data');
 const extensions = join(root, 'extensions');
-const workspace = join(root, 'markdown');
-const bridge = join(root, 'driver');
+const wslRoot = remote ? callWsl(['mktemp', '-d', '/tmp/markdown-chart-preview-fixture.XXXXXX']) : undefined;
+const wslUnc = (file) => `\\\\wsl.localhost\\${remoteDistro}${file.replaceAll('/', '\\')}`;
+const fixtureRoot = remote ? wslUnc(wslRoot) : root;
+const workspace = join(fixtureRoot, 'markdown');
+const bridge = join(fixtureRoot, 'driver');
+const remotePath = (file) => remote ? `${wslRoot}${file.slice(fixtureRoot.length).replaceAll('\\', '/')}` : file;
+const remoteLogs = remote ? wslUnc(`${remoteServer}/data/logs`) : undefined;
 const fixtureA = join(workspace, 'a', 'sample.md');
 const fixtureB = join(workspace, 'b', 'sample.md');
 const plain = join(workspace, 'plain.md');
@@ -64,6 +82,7 @@ async function until(fn, label, timeout = 22_000) {
 }
 
 async function driver(method, ...args) {
+  if (remote && ['open', 'openStatic', 'rapidEdit', 'saveText'].includes(method)) args[0] = remotePath(args[0]);
   await fs.writeFile(join(bridge, 'request.tmp'), JSON.stringify({ method, args }));
   await fs.rename(join(bridge, 'request.tmp'), join(bridge, 'request.json'));
   const response = await until(async () => JSON.parse(await fs.readFile(join(bridge, 'response.json'), 'utf8')), `${method}: no response`);
@@ -83,6 +102,19 @@ async function collectLogs(dir = join(profile, 'logs')) {
   return logs.join('\n');
 }
 
+async function readLogs() {
+  if (!remote) return collectLogs();
+  const sessions = (await fs.readdir(remoteLogs).catch(() => [])).filter((name) => /^\d{8}T\d{6}$/.test(name)).sort().reverse();
+  for (const session of sessions) {
+    const dir = join(remoteLogs, session);
+    if (!await fs.stat(join(dir, 'remoteagent.log')).catch(() => undefined)) continue;
+    const hosts = (await fs.readdir(dir)).filter((name) => /^exthost\d+$/.test(name));
+    const host = hosts.sort((a, b) => Number(a.slice(7)) - Number(b.slice(7))).at(-1);
+    return host ? collectLogs(join(dir, host)) : '';
+  }
+  return '';
+}
+
 try {
   console.log(`Isolation and logs: ${root}`);
   const nodeMode = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
@@ -91,31 +123,45 @@ try {
   assert.match(engine.stdout, /PASS D2 WASM/);
   console.log(engine.stdout.trim());
   if (!development) {
-    const install = spawnSync(app, [cli, ...baseArgs, '--install-extension', vsix], { env: nodeMode, windowsHide: true, timeout: 22_000, encoding: 'utf8' });
+    const install = spawnSync(app, [cli, ...baseArgs, '--install-extension', remote ? remoteResolver : vsix], { env: nodeMode, windowsHide: true, timeout: 30_000, encoding: 'utf8' });
     await fs.writeFile(join(root, 'install.log'), `${install.stdout}\n${install.stderr}`);
     assert.equal(install.status, 0, `${install.error ?? ''} ${install.stderr}`);
-    assert.match(install.stdout, /markdown-chart-preview\.vsix.*successfully installed/i);
+    assert.match(install.stdout, /successfully installed/i);
   }
   const helper = join(root, 'test-driver-extension');
   await fs.mkdir(helper);
   await fs.writeFile(join(helper, 'package.json'), JSON.stringify({
-    name: 'preview-test-driver', publisher: 'local', version: '0.0.1', engines: { vscode: '^1.148.0' }, main: './driver.cjs', activationEvents: ['onStartupFinished'],
+    name: 'preview-test-driver', publisher: 'local', version: '0.0.1', engines: { vscode: '^1.148.0' }, main: './driver.cjs', extensionKind: ['workspace'], activationEvents: ['onStartupFinished'],
   }));
-  await fs.copyFile(resolve('test/vscode-driver.cjs'), join(helper, 'driver.cjs'));
+  if (remote) {
+    const source = await fs.readFile(resolve('test/vscode-driver.cjs'), 'utf8');
+    await fs.writeFile(join(helper, 'driver.cjs'), `process.env.MARKDOWN_CHART_TEST_DRIVER = ${JSON.stringify(remotePath(bridge))};\n${source}`);
+  } else await fs.copyFile(resolve('test/vscode-driver.cjs'), join(helper, 'driver.cjs'));
   await fs.writeFile(join(helper, 'README.md'), '# Isolated preview test driver\n');
   const helperVsix = join(root, 'test-driver.vsix');
   const pack = spawnSync(process.execPath, [resolve('node_modules/@vscode/vsce/vsce'), 'package', '--no-dependencies', '--skip-license', '-o', helperVsix], { cwd: helper, windowsHide: true, timeout: 15_000, encoding: 'utf8' });
   assert.equal(pack.status, 0, `${pack.error ?? ''} ${pack.stdout} ${pack.stderr}`);
-  const installHelper = spawnSync(app, [cli, ...baseArgs, '--install-extension', helperVsix], { env: nodeMode, windowsHide: true, timeout: 22_000, encoding: 'utf8' });
-  assert.equal(installHelper.status, 0, `${installHelper.error ?? ''} ${installHelper.stderr}`);
-  assert.match(installHelper.stdout, /test-driver\.vsix.*successfully installed/i);
+  if (remote) {
+    const server = `${remoteServer}/bin/661626d0e72f97806550790a98fb87116c9db825/bin/code-server`;
+    const installArgs = ['env', `VSCODE_AGENT_FOLDER=${remoteServer}`, server, '--server-data-dir', remoteServer, '--extensions-dir', `${remoteServer}/extensions`];
+    const productVsix = callWsl(['wslpath', '-a', vsix.replaceAll('\\', '/')]);
+    const driverVsix = callWsl(['wslpath', '-a', helperVsix.replaceAll('\\', '/')]);
+    const log = [productVsix, driverVsix].map((pkg) => callWsl([...installArgs, '--install-extension', pkg, '--force']));
+    assert.ok(log.every((entry) => /successfully installed/i.test(entry)), log.join('\n'));
+    await fs.writeFile(join(root, 'remote-install.log'), log.join('\n'));
+  } else {
+    const installHelper = spawnSync(app, [cli, ...baseArgs, '--install-extension', helperVsix], { env: nodeMode, windowsHide: true, timeout: 22_000, encoding: 'utf8' });
+    assert.equal(installHelper.status, 0, `${installHelper.error ?? ''} ${installHelper.stderr}`);
+    assert.match(installHelper.stdout, /test-driver\.vsix.*successfully installed/i);
+  }
   const output = openSync(join(root, 'electron.log'), 'a');
   const env = { ...process.env, MARKDOWN_CHART_TEST_DRIVER: bridge };
   delete env.ELECTRON_RUN_AS_NODE;
   try {
-    const target = noWorkspace ? [] : [workspace];
+    const target = noWorkspace ? [] : remote ? ['--folder-uri', `vscode-remote://wsl+${remoteDistro}${remotePath(workspace)}`] : [workspace];
     if (development) target.unshift(`--extensionDevelopmentPath=${resolve('.')}`);
-    processHandle = spawn(app, [...baseArgs, '--new-window', '--skip-welcome', '--skip-release-notes', '--remote-debugging-port=0', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', ...target], {
+    const dnsIsolation = remote ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'];
+    processHandle = spawn(app, [...baseArgs, '--new-window', '--skip-welcome', '--skip-release-notes', '--remote-debugging-port=0', ...dnsIsolation, ...target], {
       env, windowsHide: true, stdio: ['ignore', output, output],
     });
     processHandle.on('error', (error) => { diagnostics = error; });
@@ -141,7 +187,9 @@ try {
     return route.continue();
   });
   page.on('console', (item) => {
-    if (item.type() === 'error' && /markdown-chart-preview|chart-[A-Z0-9]+|content security policy/i.test(item.text())) previewConsole.push(item.text());
+    if (item.type() !== 'error') return;
+    const source = item.location().url;
+    if (source.startsWith('vscode-webview:') || source.includes('/dist/web/') || /content security policy/i.test(item.text())) previewConsole.push(item.text());
   });
   async function frameFor(text) {
     return until(async () => {
@@ -158,13 +206,17 @@ try {
       return frame.locator(`${d2Block} img`).first().evaluate((img, value) => img.complete && img.naturalWidth > 0 && atob(img.src.split(',')[1]).includes(value), text, { timeout: 1100 });
     }, label);
   }
-  const count = async (text) => (await collectLogs()).split(text).length - 1;
+  const count = async (text) => (await readLogs()).split(text).length - 1;
 
   const versions = await driver('versions');
   assert.equal(versions.vscode, '1.148.0');
   assert.equal(versions.workspaceFolders, noWorkspace ? 0 : 1);
-  assert.ok(development ? sameFile(versions.installed, resolve('.')) : versions.installed.toLowerCase().startsWith(extensions.toLowerCase()), JSON.stringify(versions));
-  console.log(`PASS ${development ? 'Extension Development Host' : 'installed VSIX'} (${JSON.stringify(versions)})`);
+  if (remote) {
+    assert.equal(versions.remoteName, 'wsl');
+    assert.equal(versions.hostPlatform, 'linux');
+    assert.ok(versions.installed.startsWith(`${remoteServer}/extensions/`), JSON.stringify(versions));
+  } else assert.ok(development ? sameFile(versions.installed, resolve('.')) : versions.installed.toLowerCase().startsWith(extensions.toLowerCase()), JSON.stringify(versions));
+  console.log(`PASS ${remote ? 'Remote/WSL workspace host' : development ? 'Extension Development Host' : 'installed VSIX'} (${JSON.stringify(versions)})`);
 
   if (!flags.includes('--advanced-only') && !pressureOnly) {
 
@@ -212,7 +264,7 @@ try {
   await sourceMap.dblclick({ position: { x: 12, y: 12 } });
   await until(async () => {
     const active = await driver('active');
-    assert.ok(sameFile(active?.file, fixtureA), `expected ${fixtureA}, got ${active?.file}`);
+    assert.ok(sameFile(active?.file, remotePath(fixtureA)), `expected ${remotePath(fixtureA)}, got ${active?.file}`);
     assert.equal(active.line, imageLine);
     return true;
   }, 'preview double-click did not move source selection to D2');
@@ -220,7 +272,7 @@ try {
 
   assert.equal(basename(fixtureB), nd);
   await driver('open', fixtureB);
-  assert.ok(sameFile((await driver('active')).file, fixtureB));
+  assert.ok(sameFile((await driver('active')).file, remotePath(fixtureB)));
   assert.equal(await frameFor(heading), frame);
   await svgHas('ALPHA_D2', 'locked preview changed with active editor', heading);
   await fs.writeFile(d2A, 'a: ALPHA_UPDATED_D2\na -> b\n');
@@ -351,10 +403,10 @@ try {
   if (pressureOnly || flags.includes('--pressure')) await runPressure({ workspace, driver, until, frameFor, count, browser });
   console.log(`Preview external HTTP(S) requests: ${JSON.stringify(externalRequests)}`);
   assert.deepEqual(externalRequests, []);
-  await fs.writeFile(join(root, 'chart-preview.log'), await collectLogs());
+  await fs.writeFile(join(root, 'chart-preview.log'), await readLogs());
   await page.close();
 } catch (error) {
-  await fs.writeFile(join(root, 'chart-preview.log'), await collectLogs());
+  await fs.writeFile(join(root, 'chart-preview.log'), await readLogs());
   if (browser) {
     const workbench = browser.contexts()[0]?.pages().find((item) => item.url().includes('workbench'));
     await workbench?.screenshot({ path: join(root, 'failure.png'), timeout: 3000 }).catch(() => {});

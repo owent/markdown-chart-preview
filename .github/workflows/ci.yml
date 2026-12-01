@@ -23,3 +23,28 @@ jobs:
       - run: npm test
       - run: npm run package:vsix
       - run: npm run test:engines
+      - name: Smoke test the installed VSIX in macOS VS Code
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          case "$(uname -m)" in
+            arm64)
+              asset=VSCode-darwin-arm64.zip
+              sha=5a6d11ecf8bed45860f81379bc55d1551e561c37076cb4ab8e2c562b3017e183
+              ;;
+            x86_64)
+              asset=VSCode-darwin.zip
+              sha=6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b
+              ;;
+            *) exit 1 ;;
+          esac
+          vscode_test_dir="$(mktemp -d)"
+          commit=661626d0e72f97806550790a98fb87116c9db825
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+            "https://vscode.download.prss.microsoft.com/dbazure/download/stable/$commit/$asset" \
+            --output "$vscode_test_dir/$asset"
+          printf '%s  %s\n' "$sha" "$vscode_test_dir/$asset" | shasum -a 256 -c -
+          ditto -x -k "$vscode_test_dir/$asset" "$vscode_test_dir"
+          app="$vscode_test_dir/Visual Studio Code.app/Contents"
+          node test/vsix-smoke.mjs "$app/MacOS/Code" "$app/Resources/app/out/cli.js"

@@ -62,6 +62,8 @@ function activate(context) {
         vscode: vscode.version,
         node: process.versions.node,
         electron: process.versions.electron,
+        remoteName: vscode.env.remoteName,
+        hostPlatform: process.platform,
         workspaceFolders: vscode.workspace.workspaceFolders?.length ?? 0,
         installed: vscode.extensions.getExtension('owent.markdown-chart-preview')?.extensionPath,
       };
