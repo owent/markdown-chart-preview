@@ -15,13 +15,14 @@
 | P2 前端六种图表 | 已完成 | Windows 全文、Strict CSP、WebGL 不可用、压缩 draw.io、本地字体、主题和 Plotly 分包切换已通过。Linux 桌面在只有回环接口的网络命名空间使用软件 WebGL，冷启动通过全文 35 个图表和 3 个代码块，预览外部 HTTP(S) 请求为 0。 |
 | P3 D2 和 PlantUML | 已完成 | Windows 验证原稿八个实例、相对依赖实时更新、本地图标、主题和安全链接。独立 Windows Node、Electron Node 和 Debian WSL 原生 Node 的引擎测试通过。 |
 | 三预览压力与回收 | 已完成 | Windows 三个预览、100 个重复图、100 个不同图、20 次编辑、超限和十轮开关通过。待办峰值 32，空闲后活跃任务、监听器和 worker 均回到 0。 |
-| P4 工件和平台 | 工件已交付，macOS 图形验收待完成 | Windows 桌面、Linux 桌面（Debian WSLg）及 Windows VS Code Remote/WSL 通过全文和进阶样例。macOS CI 在 `10415e6` 通过单元、打包和引擎步骤，修订后的图形冒烟已执行，仍失败。首次运行在等待工作台时超时。 [最新 macOS CI](https://github.com/owent/markdown-chart-preview/actions/runs/46612619025/job/142521434562) |
+| P4 工件和平台 | 工件已交付，macOS 图形验收待复跑 | Windows 桌面、Linux 离线桌面（Debian WSLg）及 Windows VS Code Remote/WSL 通过全文和进阶样例。`v0.3.0` 的 macOS 单元、打包和引擎步骤通过。VS Code 的 IPC 套接字路径超过 103 字符，工作台无法启动。CI 已改用较短的临时配置路径。 [标签 CI 日志](https://github.com/owent/markdown-chart-preview/actions/runs/46618700759/job/142542438204#step:8:31) |
 | VS Code Marketplace 首次发布 | 已完成 | 已用隔离的 Windows 配置从商店成功安装首个版本 `owent.markdown-chart-preview@0.1.0`。 [商店页面](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) |
 | 首次发布许可证 | 已落实 | 原创代码和文档采用 MIT。VSIX 附第三方条款、声明和 D2、Graphviz 等对应源码入口。PlantUML 使用上游 MIT 引擎，排除 GPL 主题与授权未明确的第三方主题。Excalidraw 的旧 Liberation Sans 字体替换为 OFL-1.1 Arimo。 |
 | 中英文文档 | 已完成，已核对商店包 | 商店 0.2.0 包已采用英文详情页，并附中英文使用手册。VSIX 还附有中英文执行计划、验收记录和第三方声明。 [完整使用手册](docs/usage.zh-CN.md) |
 | 预览主题设置 | 已完成，Windows 已验收 | 设置面板默认 Follow VS Code，也可固定 Light 或 Dark。成品 VSIX 验收覆盖三种模式的切换、图内显式配色和各渲染器的主题行为。 [主题用法](docs/usage.zh-CN.md#预览主题) |
 | 渲染并发配置 | 已完成并验证 | Windows、Linux 离线桌面和 Remote/WSL 的成品 VSIX 均通过全文和设置即时更新。Windows 三预览压力测试的宿主活动任务峰值为 2、队列峰值为 32。100 个不同图经重试全部完成，关闭并空闲后任务、监听器和 worker 均归零。 [验收记录](docs/verification.zh-CN.md#压力验收) |
 | 发布版本 | 0.3.0 | 新增可配置的并发上限，Chart.js 和 WebGL 图滚出视口时释放画布。用 `npm run package:vsix` 生成 VSIX。 |
+| Marketplace 上传 | 0.3.0 已提交验证 | 发布者后台已接收 `v0.3.0` 的 VSIX，上传后显示 Verifying。 [发布者后台](https://marketplace.visualstudio.com/manage/publishers/owent) |
 
 完成新的验收后更新本表及[验收记录](docs/verification.zh-CN.md)。Vega-Lite 属于后续范围。当前 PlantUML 静态相对 include 由内置引擎覆盖，外部工具安装器的触发条件尚未成立。
 

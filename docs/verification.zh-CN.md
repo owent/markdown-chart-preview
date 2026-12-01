@@ -42,7 +42,7 @@
 | Windows x64 | 独立 Node、Electron Node、Extension Development Host、成品 VSIX。1.148.0 是本机最低和验收版本。 |
 | Windows VS Code Remote/WSL | 1.148.0 客户端、WSL 扩展 1.104.7、Debian x64 工作区扩展宿主（Node 24.22.1）。成品 VSIX 从隔离的 Linux 扩展目录加载，通过 35 个图表、3 个外部代码块、进阶用例及外部文件更新。预览外部 HTTP(S) 请求为 0。 |
 | Linux 桌面（Debian WSLg x64） | 原生 Linux Node 单元测试和两个 WASM 引擎通过。实际 Linux VS Code 1.148.0 安装成品 VSIX，在仅有回环接口的环境通过原稿 35 个图表、3 个外部代码块、进阶用例及文件生命周期。WebGL 使用 SwiftShader，预览外部 HTTP(S) 请求为 0。 |
-| macOS | GitHub Actions 在 `e6703f3` 通过依赖安装、单元测试、VSIX 打包和两种 WASM 引擎测试。图形冒烟连上 Electron DevTools 后，因 `no workbench page` 超时。修订后的测试会检查所有浏览器上下文，在 `10415e6` 运行时图形步骤仍失败。公开注解给出退出码，详细日志需要登录后读取。 [首次运行](https://github.com/owent/markdown-chart-preview/actions/runs/46591981856/job/142451804019#step:8:1) · [最新 macOS 运行](https://github.com/owent/markdown-chart-preview/actions/runs/46612619025/job/142521434562) |
+| macOS | `v0.3.0` 的依赖安装、单元测试、VSIX 打包和两个编译引擎检查通过。Electron 已启动 DevTools，但 VS Code 的 `1.14-main.sock` 超出 103 字符的 IPC 路径上限，监听时报 `EINVAL`，工作台未能打开。CI 现通过 `MARKDOWN_CHART_TEST_TMP` 将测试配置放到专用短路径下。 [标签 CI 日志](https://github.com/owent/markdown-chart-preview/actions/runs/46618700759/job/142542438204#step:8:31) |
 | VS Code for the Web | 当前清单需要桌面或远端 Node 扩展宿主。 |
 
 Linux 离线测试以 `unshare -Urn` 隔离桌面应用和扩展宿主的网络。命名空间只启用 `lo`，无 IPv4 或 IPv6 默认路由，测试连接公网 IP 失败。默认图形后端在该环境无法创建 WebGL 上下文，六个依赖 WebGL 的图块显示局部诊断。复验通过 `--use-gl=angle --use-angle=swiftshader` 启用软件 WebGL。Electron 在测试用户命名空间内以映射的 UID 0 启动，因此由测试启动器传入 `--no-sandbox`。 [Chromium SwiftShader 文档](https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md)

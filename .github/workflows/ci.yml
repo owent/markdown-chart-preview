@@ -47,4 +47,6 @@ jobs:
           printf '%s  %s\n' "$sha" "$vscode_test_dir/$asset" | shasum -a 256 -c -
           ditto -x -k "$vscode_test_dir/$asset" "$vscode_test_dir"
           app="$vscode_test_dir/Visual Studio Code.app/Contents"
-          node test/vsix-smoke.mjs "$app/MacOS/Code" "$app/Resources/app/out/cli.js"
+          # VS Code's Unix-domain socket needs a short profile path on macOS.
+          smoke_dir="$(mktemp -d /tmp/mcp.XXXXXX)"
+          MARKDOWN_CHART_TEST_TMP="$smoke_dir" node test/vsix-smoke.mjs "$app/MacOS/Code" "$app/Resources/app/out/cli.js"
