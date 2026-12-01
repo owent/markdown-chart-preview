@@ -96,3 +96,23 @@
 | P4 资源与发布 | 打包 `owent.markdown-chart-preview` 的 VSIX，附使用说明、离线支持矩阵、第三方 notices 和测试结果 | 锁定依赖，检查 VSIX 中实际文件及体积。干净宿主离线跑整篇文章、最低支持版本和当前版本。桌面 Windows、macOS、Linux 以及 Remote/WSL 分别记实测状态；浏览器版能力单列。最终交付 VSIX |
 
 **压力验收。** 固定输入为原文章、100 个重复块、100 个不同重图、连续 20 次编辑、同时打开 3 个预览、超限输入及单个超时任务。记录宿主与 webview 的 CPU/RSS、事件循环延迟、缓存字节、活跃 worker/GL 实例、刷新次数和首屏耗时。断言并发及队列从未越限、重复键只编译一次、最终显示最后版本、错误不触发重试风暴。压测前后做 10 轮打开/关闭比较；空闲宽限后活动作业、图实例与 watcher 回到基线，缓存留在预算内。分开记录操作系统保留的内存与仍被引用的对象。通过这些检查后再上调并发或扩展默认缓存。
+
+### P0 实现记录（2026-12-01）
+
+- 实现 `chart` / `chartjs` 的 JSON 围栏及独立的本地 `.d2` 图片。Chart.js 进入视口才载入分块，画布及尺寸监听属于该 webview。D2 由宿主读取，使用随包的 WASM，结果经 `data:` 图片显示，避免把 SVG 文档的脚本、链接和外部资源带入预览 DOM。D2 图内交互、相对导入和本地图标留到 P3，shortcode、外部代码和文章夹具留到 P1。
+- P0 按宿主串行执行读取和 D2 编译，最多 32 个待执行作业，缓存上限为 128 项和 64 MiB。每次编译上限 10 秒，worker 空闲 30 秒后释放。按图的内容哈希去重文件系统通知，按批合并全局刷新。暂未测三预览压力、关闭其中一页时的 watcher 回收、冷启动资源峰值和物理断网。
+- 验证入口为 `npm test`、`npm run test:d2`、`npm run package:vsix` 和 `node test/vsix-smoke.mjs <Code.exe> <out/cli.js>`。VSIX 冒烟脚本记录安装、宿主与浏览器日志到 `.local/vsix-*`，不使用日常扩展或用户数据目录。它先跑 VS Code Electron 的 Node 模式，再用实际安装的 VSIX 检查 Strict CSP、Chart.js 像素与画布保活、源码定位、锁定预览、同名文件和刷新次数。测试给 Chromium 配置外网 DNS 拒绝规则，这不等同于操作系统断网。
+- 验收目标为 Windows x64 VS Code `1.148.0`（`661626d0`，Electron `43.8.10` / Node `24.22.1`），manifest 最低版本设为 `1.148.0`。未在更旧版本、其他操作系统、Remote/WSL、浏览器版或源码 Extension Development Host 中验收。
+
+### P1 实现记录（2026-12-01）
+
+- 统一处理图表的图片、围栏和两种 shortcode，以及外部代码的图片与 shortcode。解析器保留源行、可见标题、空 `alt` 和受限样式，同文档显式 ID 发生冲突时加数字后缀。ECharts 和 Plotly 缺省高度是 `400px`，显式 `auto` 优先。
+- Chart.js、D2 和 Mermaid 的四种入口接入预览，普通 Mermaid 围栏继续走内置扩展。外部代码复用宿主高亮和 `pre > code` 结构。其余五种图表识别语法和文件，当前显示渲染器提示，渲染工作在 P2、P3。
+- `npm test` 从固定提交导出的 [2602 离线夹具](test/fixtures/article-2602/README.md) 读取原稿及全部 11 个资源，断言矩阵共 35 个图表和 3 个代码块。原稿中的两种 `from=6 to=8` 写法都对应源文件的同三行。VSIX 冒烟脚本支持正常工作区和 `--no-workspace` 两种窗口。
+
+### P2 至 P4 实现记录（2026-12-01）
+
+- 默认 Hugo shortcode 识别角括号和百分号两种标签。用户设置 `markdownChartPreview.shortcodes` 可定义字面定界符、闭合前缀、名称别名以及是否启用。配置变更使原生 Markdown 预览重新解析。
+- Chart.js、ECharts、Plotly、draw.io 和 Excalidraw 使用共享的可见区队列和独立 Shadow DOM。Mermaid 由 VS Code 内置扩展绘制。ECharts 插件复用同一份 5.6.0 核心，ClayGL 的尺寸表达式交给固定语法解释器。Plotly 4.3.1 从默认、单扩展和混合文档选择分包，18 份地理底图通过模块注入。draw.io 用 maxGraph 查看压缩或未压缩页面，并随包提供基础、流程图和 BPMN 模板。Excalidraw 使用本地字体文件。
+- D2 和 PlantUML 共用宿主编译 worker，宿主将根文件与间接依赖的内容一并计入缓存键。D2 使用官方虚拟文件映射和本地栅格图标。PlantUML 的静态相对 include 支持嵌套和源码定位，文内主题优先。SVG 在 worker 清理，到预览时在 Shadow DOM 隔离 ID 并保留安全链接。当前读取和编译在宿主串行执行，队列按文档交替取样。
+- 首个交付版本为 `owent.markdown-chart-preview` 0.1.0。外部资源版本由 `package-lock.json` 和 `vendor/sha256.json` 固定。 [验收记录](docs/verification.md)

@@ -1,0 +1,36 @@
+.mcp-block {
+  box-sizing: border-box;
+  margin: 1em 0;
+  max-width: 100%;
+}
+
+.mcp-chart {
+  width: min(100%, 1200px);
+  height: 360px;
+  background: #fafafa;
+}
+
+.mcp-echarts, .mcp-plotly, .mcp-excalidraw, .mcp-drawio, .mcp-d2, .mcp-plantuml {
+  background: #fafafa;
+}
+
+.mcp-echarts, .mcp-plotly {
+  min-height: 120px;
+}
+
+.mcp-d2, .mcp-plantuml {
+  overflow-x: auto;
+  min-height: 3rem;
+}
+
+.mcp-d2 > img, .mcp-plantuml > img {
+  max-width: none;
+  background: #fafafa;
+}
+
+.mcp-message {
+  display: block;
+  padding: 0.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

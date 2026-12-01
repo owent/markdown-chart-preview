@@ -1,0 +1,163 @@
+{
+  "name": "markdown-chart-preview",
+  "displayName": "Markdown Chart Preview",
+  "description": "Offline charts in VS Code's built-in Markdown preview.",
+  "version": "0.1.0",
+  "publisher": "owent",
+  "engines": {
+    "vscode": "^1.148.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/owent/markdown-chart-preview.git"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "main": "./src/extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+        "description": "External sources and D2 or PlantUML compilation require a trusted workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "External sources require a local filesystem accessible to the extension host."
+    }
+  },
+  "contributes": {
+    "configuration": {
+      "title": "Markdown Chart Preview",
+      "properties": {
+        "markdownChartPreview.shortcodes": {
+          "type": "object",
+          "scope": "application",
+          "default": {
+            "enabled": true,
+            "delimiters": [
+              {
+                "open": "{{<",
+                "close": ">}}"
+              },
+              {
+                "open": "{{%",
+                "close": "%}}"
+              }
+            ],
+            "aliases": {}
+          },
+          "description": "Shortcode names and literal tag delimiters. Defaults to both Hugo tag formats.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "delimiters": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "open",
+                  "close"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "open": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 24
+                  },
+                  "close": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 24
+                  },
+                  "endPrefix": {
+                    "type": "string",
+                    "default": "/",
+                    "minLength": 1,
+                    "maxLength": 24
+                  }
+                }
+              }
+            },
+            "aliases": {
+              "type": "object",
+              "additionalProperties": {
+                "enum": [
+                  "drawio",
+                  "mermaid",
+                  "excalidraw",
+                  "chart",
+                  "echarts",
+                  "plotly",
+                  "d2",
+                  "plantuml",
+                  "codeblock"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "markdown.markdownItPlugins": true,
+    "markdown.previewScripts": [
+      {
+        "path": "./dist/web/preview.js",
+        "type": "module"
+      }
+    ],
+    "markdown.previewStyles": [
+      "./src/preview.css"
+    ],
+    "commands": [
+      {
+        "command": "markdownChartPreview.retry",
+        "title": "Markdown Chart Preview: Retry Sources"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.cjs",
+    "test:d2": "node test/d2-smoke.cjs",
+    "test:engines": "node test/d2-smoke.cjs && node test/plantuml-smoke.cjs",
+    "vscode:prepublish": "npm run build",
+    "package:vsix": "vsce package --skip-license -o dist/markdown-chart-preview.vsix"
+  },
+  "dependencies": {
+    "@d2lang/d2": "0.2.0",
+    "@viz-js/viz": "3.28.0",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "@maxgraph/core": "0.25.2",
+    "@plantuml/mcp-js": "0.2.4",
+    "@vscode/vsce": "4.1.1",
+    "chart.js": "4.6.2",
+    "echarts": "5.6.0",
+    "echarts-gl": "2.1.0",
+    "echarts-liquidfill": "3.1.0",
+    "echarts-wordcloud": "2.1.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "markdown-it": "14.1.1",
+    "playwright-core": "1.65.1",
+    "plotly.js-basic-dist-min": "4.3.1",
+    "plotly.js-cartesian-dist-min": "4.3.1",
+    "plotly.js-finance-dist-min": "4.3.1",
+    "plotly.js-geo-dist-min": "4.3.1",
+    "plotly.js-gl2d-dist-min": "4.3.1",
+    "plotly.js-gl3d-dist-min": "4.3.1",
+    "plotly.js-strict-dist-min": "4.3.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
