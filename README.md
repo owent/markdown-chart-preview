@@ -1,20 +1,30 @@
 # Markdown Chart Preview
 
-在 VS Code 内置 Markdown 预览中绘制图表和显示外部代码。打开 Markdown 后运行 `Markdown: Open Preview` 或 `Markdown: Open Preview to the Side`。支持 VS Code `1.148.0` 起的桌面扩展宿主。
+[简体中文](README.zh-CN.md)
+
+Render charts, diagrams, and referenced code offline in VS Code's built-in Markdown preview. In the VS Code desktop app (1.148.0 or later), open a Markdown file and run **Markdown: Open Preview** or **Markdown: Open Preview to the Side**.
+
+[Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) · [Complete usage guide](docs/usage.md)
 
 ````markdown
 ```chart
-{"type":"bar","data":{"labels":["甲","乙"],"datasets":[{"label":"数量","data":[2,5]}]}}
+{"type":"bar","data":{"labels":["A","B"],"datasets":[{"label":"Count","data":[2,5]}]}}
 ```
 
-![流程图](./flow.d2)
+![Flowchart][flow]
+
+[flow]: ./flow.d2
 
 {{< codeblock src="./example.py" from="6" to="8" >}}
 ````
 
-### 自定义 shortcode
+## Preview theme
 
-默认识别 Hugo 的 `{{< … >}}` 和 `{{% … %}}`。两种标签都以纯文本读取图表正文。用户 `settings.json` 可配置 `markdownChartPreview.shortcodes`，`aliases` 将新名称映射到已有渲染器，`delimiters` 定义开关标签的字面定界符和闭合前缀。修改后已打开的预览会刷新。下例保留两种 Hugo 格式，同时支持 `[[ plot … ]] … [[ !plot ]]`。
+Open **Settings** and search for `markdownChartPreview.theme`. **Follow VS Code** matches the preview's light or dark appearance. Choose **Light** or **Dark** to keep charts in a fixed mode. Changes apply to open previews. [Theme options and renderer behavior](docs/usage.md#preview-theme)
+
+## Customize shortcodes
+
+Both Hugo forms, `{{< … >}}` and `{{% … %}}`, are enabled by default. Both read the chart body as plain text. Set `markdownChartPreview.shortcodes` in `settings.json` to add a literal delimiter pair or map a new name to an existing renderer. Open previews refresh when the setting changes. This example keeps both Hugo forms and adds `[[ plot … ]] … [[ !plot ]]`.
 
 ```json
 {
@@ -30,24 +40,28 @@
 }
 ```
 
-默认闭合前缀为 `/`。`enabled: false` 关闭 shortcode，图片和围栏继续工作。别名可映射到 `chart`、`d2`、`drawio`、`echarts`、`excalidraw`、`mermaid`、`plantuml`、`plotly` 或 `codeblock`。
+The default closing prefix is `/`. Set `enabled` to `false` to turn off shortcodes. Image references and fenced blocks continue to work. Aliases can target `chart`, `d2`, `drawio`, `echarts`, `excalidraw`, `mermaid`, `plantuml`, `plotly`, or `codeblock`.
 
-### 离线能力
+## Offline support
 
-| 类型 | 随包提供的能力 |
+| Format | Supported features |
 | --- | --- |
-| Chart.js | 纯 JSON 的折线、柱形、饼图等内置类型 |
-| Mermaid | 使用 VS Code 内置 Mermaid 绘制，保留编辑器的主题设置 |
-| ECharts | 2D、`gl`、`wordcloud`、`liquidfill`。WebGL 图要求预览支持 WebGL。 |
-| Plotly | `cartesian`、`geo`、`gl3d`、`gl2d`、`finance`。本地地理底图随包分发，瓦片地图在离线模式显示诊断。 |
-| draw.io | 普通与压缩 XML、多页切换、缩放、基础图形和随包的基础、流程图、BPMN 模板 |
-| Excalidraw | SVG 导出、本地字体和嵌入的栅格图片 |
-| D2 | 随包 WASM、相对 `.d2` 导入、本地栅格图标、SVG 链接与动画 |
-| PlantUML | 随包无头引擎、Viz.js 与主题表。静态相对 `!include` 支持嵌套，外网 include 和需要预处理控制流执行的 include 显示诊断。 |
-| 外部代码 | VS Code 原生高亮、`lang` / `language` 和从 1 开始的闭区间 `from` / `to` |
+| Chart.js | Line, bar, pie, and other built-in chart types configured in JSON |
+| Mermaid | VS Code's built-in Mermaid renderer and editor theme settings |
+| ECharts | 2D, `gl`, `wordcloud`, and `liquidfill`. GL charts need WebGL in the preview. |
+| Plotly | `cartesian`, `geo`, `gl3d`, `gl2d`, and `finance`. Geographic base maps ship in the VSIX. Tile maps show a diagnostic in offline mode. |
+| draw.io | Uncompressed and compressed XML, page switching, zoom, and basic, flowchart, and BPMN stencils |
+| Excalidraw | SVG export, bundled fonts, and embedded raster images |
+| D2 | Bundled WASM, relative `.d2` imports, local raster icons, SVG links, and animations |
+| PlantUML | Bundled MIT-licensed headless engine, Viz.js, modern light and dark defaults, the original `plain` option, and upstream themes with explicit permissive grants. Static relative `!include` directives can nest. Unavailable themes, remote includes, and includes that require preprocessor control flow show a diagnostic in the diagram. |
+| External code | Native syntax highlighting, `lang` / `language`, and inclusive, 1-based `from` and `to` line numbers |
 
-相对路径以当前预览的 Markdown 文件为基准。已信任工作区允许访问同一工作区根下的文件，单文件窗口以文章目录为界。D2、PlantUML 的间接依赖以引用它的源文件为基准。保存或编辑已打开的依赖会更新预览。任务延后或读取失败后，可运行 `Markdown Chart Preview: Retry Sources`。
+Relative paths resolve from the Markdown document in the preview. Trusted workspaces allow files under the same workspace root. A single-file window uses the Markdown document's directory as its boundary. D2 and PlantUML dependencies resolve from the file that refers to them. Editing an open dependency or saving a change refreshes the preview. Run **Markdown Chart Preview: Retry Sources** after a deferred job or a read failure.
 
-### 构建
+## Build and verify
 
-执行 `npm ci`、`npm test` 和 `npm run package:vsix`，制品位于 `dist/markdown-chart-preview.vsix`。`npm run test:engines` 验证 D2 和 PlantUML 的实际输出。原生预览验收使用 `node test/vsix-smoke.mjs <Code.exe> <out/cli.js>`，可加 `--no-workspace`、`--no-webgl`、`--development` 或 `--pressure`。 [验收记录](docs/verification.md) · [执行计划](PLAN.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+Run `npm ci`, `npm test`, and `npm run package:vsix` to build `dist/markdown-chart-preview.vsix`. Use `npm run test:engines` to verify D2 and PlantUML output. To exercise the native preview, run `node test/vsix-smoke.mjs <Code executable> <out/cli.js>`. The test supports `--no-workspace`, `--no-webgl`, `--development`, and `--pressure`. [Verification record](docs/verification.md) · [Execution plan](PLAN.md)
+
+## License
+
+The original extension code and documentation use the MIT License. Bundled third-party components retain their upstream terms. [MIT License](LICENSE) · [Third-party licenses and source links](THIRD_PARTY_NOTICES.md)

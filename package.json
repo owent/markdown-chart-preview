@@ -1,9 +1,15 @@
 {
   "name": "markdown-chart-preview",
   "displayName": "Markdown Chart Preview",
-  "description": "Offline charts in VS Code's built-in Markdown preview.",
-  "version": "0.1.0",
+  "description": "Render charts, diagrams, and referenced code offline in VS Code's built-in Markdown preview.",
+  "version": "0.2.0",
   "publisher": "owent",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://owent.net",
+  "bugs": {
+    "url": "https://github.com/owent/markdown-chart-preview/issues"
+  },
+  "icon": "images/icon.png",
   "engines": {
     "vscode": "^1.148.0"
   },
@@ -14,6 +20,11 @@
   "categories": [
     "Visualization"
   ],
+  "keywords": ["markdown", "charts", "diagrams", "hugo", "shortcode", "offline"],
+  "galleryBanner": {
+    "color": "#032766",
+    "theme": "dark"
+  },
   "main": "./src/extension.cjs",
   "extensionKind": [
     "workspace"
@@ -32,6 +43,19 @@
     "configuration": {
       "title": "Markdown Chart Preview",
       "properties": {
+        "markdownChartPreview.theme": {
+          "type": "string",
+          "scope": "window",
+          "default": "vscode",
+          "enum": ["vscode", "light", "dark"],
+          "enumItemLabels": ["Follow VS Code", "Light", "Dark"],
+          "enumDescriptions": [
+            "Match the active VS Code color theme.",
+            "Use the light palette in every Markdown preview.",
+            "Use the dark palette in every Markdown preview."
+          ],
+          "description": "Default appearance for charts and diagrams. Mermaid uses its built-in theme settings."
+        },
         "markdownChartPreview.shortcodes": {
           "type": "object",
           "scope": "application",
@@ -129,7 +153,7 @@
     "test:d2": "node test/d2-smoke.cjs",
     "test:engines": "node test/d2-smoke.cjs && node test/plantuml-smoke.cjs",
     "vscode:prepublish": "npm run build",
-    "package:vsix": "vsce package --skip-license -o dist/markdown-chart-preview.vsix"
+    "package:vsix": "vsce package -o dist/markdown-chart-preview.vsix"
   },
   "dependencies": {
     "@d2lang/d2": "0.2.0",

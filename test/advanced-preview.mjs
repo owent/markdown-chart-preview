@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { checkThemes } from './theme-preview.mjs';
 
 const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV08AAAAASUVORK5CYII=';
 
@@ -66,6 +67,13 @@ export async function runAdvanced({ workspace, driver, until, frameFor, count, n
   const before = await labelWidth();
   await drawing.getByRole('button', { name: 'Zoom in' }).click();
   await until(async () => (await labelWidth()) > before * 1.05, 'draw.io zoom did not scale rendered labels');
+  await driver('configureTheme', 'dark');
+  await until(async () => {
+    const frame = await frameFor('Compressed draw.io');
+    const button = frame.locator('.mcp-drawio[data-mcp-theme="dark"]').getByRole('button', { name: 'Zoom in' });
+    return await button.evaluate((element) => getComputedStyle(element).color, undefined, { timeout: 1500 }) === 'rgb(237, 242, 248)';
+  }, 'draw.io controls did not get the dark palette');
+  await driver('configureTheme', undefined);
   assert.equal(await driver('closePreviews'), 1);
   console.log('PASS compressed draw.io page, initial selection, page switch and zoom');
 
@@ -89,6 +97,11 @@ export async function runAdvanced({ workspace, driver, until, frameFor, count, n
   console.log('PASS stacked ECharts wordcloud/liquidfill and single-package Plotly geo with local topology');
 
   const scene = JSON.parse(await fs.readFile('test/fixtures/article-2602/2602-test-diagram.excalidraw', 'utf8'));
+  const label = scene.elements.find((element) => element.type === 'text');
+  scene.elements.push({
+    ...label, id: 'legacy-font', y: label.y + 450, fontFamily: 9, containerId: null,
+    text: 'Legacy font', originalText: 'Legacy font',
+  });
   scene.elements.push({
     ...scene.elements.find((element) => element.type === 'rectangle'), type: 'image', id: 'embedded-pixel',
     x: 20, y: 20, width: 55, height: 55, boundElements: [], fileId: 'pixel', scale: [1, 1], status: 'saved',
@@ -106,7 +119,11 @@ export async function runAdvanced({ workspace, driver, until, frameFor, count, n
       const url = await image.getAttribute('href') ?? await image.getAttribute('xlink:href');
       assert.match(url, /^data:image\/png;base64,/);
       assert.ok(await svg.locator('text').count());
+      assert.equal(Boolean(await svg.getAttribute('filter')), theme === 'dark');
+      assert.ok(await svg.getByText('Legacy font').count());
       assert.ok(await frame.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => /\/dist\/web\/fonts\/[^?]+\.woff2/.test(name))));
+      assert.ok(await frame.evaluate(() => performance.getEntriesByType('resource').some(({ name }) =>
+        name.endsWith('/fonts/Liberation/Arimo.ttf'))));
       return true;
     }, `Excalidraw raster scene and local fonts did not draw in ${theme} mode`);
   }
@@ -116,6 +133,8 @@ export async function runAdvanced({ workspace, driver, until, frameFor, count, n
   await driver('theme', undefined);
   assert.equal(await driver('closePreviews'), 1);
   console.log('PASS Excalidraw embedded raster, packaged fonts and both VS Code theme modes');
+
+  await checkThemes({ open, driver, until, frameFor });
 
   if (noWebgl) return;
   const plotly = await open('plotly-switch.md', 'Plotly bundle switch', '```plotly\n{"data":[{"type":"scatter","x":[1,2],"y":[1,3]}]}\n```\n\nPLACEHOLDER');

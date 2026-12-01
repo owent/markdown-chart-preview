@@ -73,7 +73,7 @@ async function prepareD2(entry, source, read) {
 
 const include = /^\s*!(include(?:_once|_many)?)(?:\s+(?:"([^"\n]+)"|([^\s]+)))?\s*(?:'.*)?$/i;
 
-async function preparePlantUml(entry, source, read) {
+async function preparePlantUml(entry, source, read, defaultTheme = 'plain') {
   const limits = budget(source);
   const lines = [];
   const origins = [];
@@ -139,7 +139,7 @@ async function preparePlantUml(entry, source, read) {
   await expand(entry, source, 0);
   if (start < 0 || end < 0) throw Error('Expected a single @startuml and @enduml pair.');
   if (!theme) {
-    lines.splice(start + 1, 0, '!theme plain');
+    lines.splice(start + 1, 0, `!theme ${defaultTheme}`);
     origins.splice(start + 1, 0, origins[start]);
   }
   return { kind: 'plantuml', source: lines.join('\n'), origins };

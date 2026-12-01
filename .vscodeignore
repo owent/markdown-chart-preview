@@ -1,9 +1,17 @@
 **
 !package.json
 !README.md
+!README.zh-CN.md
+!LICENSE
 !PLAN.md
+!PLAN.zh-CN.md
+!images/icon.png
 !THIRD_PARTY_NOTICES.md
+!THIRD_PARTY_NOTICES.zh-CN.md
+!docs/usage.md
+!docs/usage.zh-CN.md
 !docs/verification.md
+!docs/verification.zh-CN.md
 !src/*.cjs
 !src/*.mjs
 !src/preview.css

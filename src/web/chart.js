@@ -3,7 +3,7 @@ import Chart from 'chart.js/auto';
 const styles = new CSSStyleSheet();
 styles.replaceSync(':host { contain: layout; } canvas { display: block; }');
 
-export function draw(node, config) {
+export function draw(node, config, { theme }) {
   const root = node.shadowRoot ?? node.attachShadow({ mode: 'open' });
   root.adoptedStyleSheets = [styles];
   const surface = document.createElement('div');
@@ -18,7 +18,12 @@ export function draw(node, config) {
   surface.append(canvas);
   root.replaceChildren(surface);
 
-  const chartOptions = { ...config.options, responsive: false, maintainAspectRatio: false, devicePixelRatio: Math.min(2, window.devicePixelRatio || 1) };
+  Chart.defaults.set('scale', { border: { color: theme.line }, grid: { color: theme.grid }, ticks: { color: theme.muted } });
+  const chartOptions = {
+    color: theme.foreground, ...config.options,
+    font: { family: theme.font, ...config.options?.font },
+    responsive: false, maintainAspectRatio: false, devicePixelRatio: Math.min(2, window.devicePixelRatio || 1),
+  };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) chartOptions.animation = false;
   let chart;
   const fit = () => {

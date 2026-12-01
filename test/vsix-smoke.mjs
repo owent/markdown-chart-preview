@@ -69,6 +69,7 @@ let browser;
 let processHandle;
 let diagnostics;
 const previewConsole = [];
+const findWorkbench = () => browser?.contexts().flatMap((context) => context.pages()).find((item) => item.url().includes('workbench'));
 const baseArgs = ['--user-data-dir', profile, '--extensions-dir', extensions, '--shared-data-dir', join(root, 'shared-data')];
 async function until(fn, label, timeout = 22_000) {
   const deadline = performance.now() + timeout;
@@ -172,8 +173,8 @@ try {
     return `http://127.0.0.1:${port}`;
   }, 'VS Code did not expose its isolated DevTools endpoint');
   browser = await chromium.connectOverCDP(endpoint, { timeout: 15_000 });
-  const context = browser.contexts()[0];
-  const page = await until(() => context.pages().find((item) => item.url().includes('workbench')), 'no workbench page');
+  const page = await until(findWorkbench, 'no workbench page');
+  const context = page.context();
   const externalRequests = [];
   await context.route(/^https?:\/\//, async (route) => {
     try {
@@ -399,7 +400,16 @@ try {
     console.log(`PASS pinned article: ${noWebgl ? 'local WebGL diagnostics with all remaining charts and code blocks' : '35 chart instances and 3 external code blocks'}`);
   }
   }
-  if (!noWorkspace && !noWebgl && !pressureOnly) await runAdvanced({ workspace, driver, until, frameFor, count, noWebgl });
+  if (!noWorkspace && !noWebgl && !pressureOnly) {
+    await runAdvanced({ workspace, driver, until, frameFor, count, noWebgl });
+    await driver('openThemeSettings');
+    const themeSelect = page.locator('.settings-editor .setting-item-control select').filter({ has: page.locator('option', { hasText: 'Follow VS Code' }) });
+    await until(async () => {
+      const options = await themeSelect.locator('option').allTextContents();
+      return options.some((label) => label.startsWith('Follow VS Code')) && options.includes('Light') && options.includes('Dark');
+    }, 'Theme dropdown options were unavailable in Settings');
+    console.log('PASS theme dropdown in VS Code Settings');
+  }
   if (pressureOnly || flags.includes('--pressure')) await runPressure({ workspace, driver, until, frameFor, count, browser });
   console.log(`Preview external HTTP(S) requests: ${JSON.stringify(externalRequests)}`);
   assert.deepEqual(externalRequests, []);
@@ -407,12 +417,24 @@ try {
   await page.close();
 } catch (error) {
   await fs.writeFile(join(root, 'chart-preview.log'), await readLogs());
-  if (browser) {
-    const workbench = browser.contexts()[0]?.pages().find((item) => item.url().includes('workbench'));
-    await workbench?.screenshot({ path: join(root, 'failure.png'), timeout: 3000 }).catch(() => {});
-    console.error('Frames:', workbench?.frames().map((frame) => frame.url()));
+  const workbench = findWorkbench();
+  if (browser && !workbench) {
+    const session = await browser.newBrowserCDPSession().catch(() => undefined);
+    if (session) {
+      const targets = await session.send('Target.getTargets').catch(() => undefined);
+      console.error('CDP targets:', targets?.targetInfos.map(({ type, url }) => ({ type, url: url.split(/[?#]/, 1)[0] })));
+      await session.detach().catch(() => {});
+    }
+  }
+  if (!workbench) {
+    const startupLog = await fs.readFile(join(root, 'electron.log'), 'utf8').catch(() => '');
+    if (startupLog) console.error('Electron startup log:', startupLog.slice(-4000));
+  }
+  if (workbench) {
+    await workbench.screenshot({ path: join(root, 'failure.png'), timeout: 3000 }).catch(() => {});
+    console.error('Frames:', workbench.frames().map((frame) => frame.url()));
     console.error('Preview console:', previewConsole);
-    for (const frame of workbench?.frames() ?? []) {
+    for (const frame of workbench.frames()) {
       if (await frame.locator('[data-mcp-chart]').count().catch(() => 0)) {
         console.error('Chart diagnostic:', await frame.locator('[data-mcp-chart]').first().evaluate((node) => ({
           html: node.outerHTML, shadow: node.shadowRoot?.innerHTML, hidden: document.hidden,

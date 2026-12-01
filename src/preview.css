@@ -2,16 +2,36 @@
   box-sizing: border-box;
   margin: 1em 0;
   max-width: 100%;
+  --mcp-foreground: var(--vscode-editor-foreground);
+  --mcp-surface: transparent;
+  --mcp-control-background: var(--vscode-input-background);
+  --mcp-control-border: var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-editorWidget-border, currentColor)));
+}
+
+.mcp-block[data-mcp-theme="light"] {
+  color-scheme: light;
+  --mcp-foreground: #24324a;
+  --mcp-surface: #f8fafc;
+  --mcp-control-background: #eff4fb;
+  --mcp-control-border: #b7c6da;
+}
+
+.mcp-block[data-mcp-theme="dark"] {
+  color-scheme: dark;
+  --mcp-foreground: #edf2f8;
+  --mcp-surface: #202630;
+  --mcp-control-background: #293344;
+  --mcp-control-border: #65758d;
 }
 
 .mcp-chart {
   width: min(100%, 1200px);
   height: 360px;
-  background: #fafafa;
 }
 
-.mcp-echarts, .mcp-plotly, .mcp-excalidraw, .mcp-drawio, .mcp-d2, .mcp-plantuml {
-  background: #fafafa;
+.mcp-chart, .mcp-echarts, .mcp-plotly, .mcp-excalidraw, .mcp-drawio {
+  background: var(--mcp-surface);
+  border-radius: 6px;
 }
 
 .mcp-echarts, .mcp-plotly {
@@ -25,12 +45,12 @@
 
 .mcp-d2 > img, .mcp-plantuml > img {
   max-width: none;
-  background: #fafafa;
 }
 
 .mcp-message {
   display: block;
   padding: 0.5em;
+  color: var(--mcp-foreground);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

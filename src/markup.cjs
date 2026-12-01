@@ -56,7 +56,7 @@ function installMarkup(md, host) {
   md.renderer.render = function (tokens, options, env) {
     const batch = host.begin(env);
     const reserved = new Set(tokens.map((token) => token.meta?.mcp?.attrs?.id).filter(Boolean));
-    const frame = { batch, reserved, used: new Set(), nextIds: new Map() };
+    const frame = { batch, theme: host.theme?.() ?? 'vscode', reserved, used: new Set(), nextIds: new Map() };
     renders.set(env, frame);
     try { return originalRender.call(this, tokens, options, env); }
     finally {
@@ -82,6 +82,9 @@ function installMarkup(md, host) {
 
     const frame = renders.get(env);
     const compiled = kind === 'd2' || kind === 'plantuml';
+    if (frame && frame.theme !== 'vscode' && kind !== 'codeblock' && kind !== 'mermaid') {
+      block.attrSet('data-mcp-theme', frame.theme);
+    }
     const result = (ref || compiled) ? host.resolve(frame?.batch, data) : { source };
     if (result.binary && kind === 'codeblock' && original) {
       const paragraph = cloneToken(original[0]);

@@ -9,8 +9,16 @@ const { installMarkup } = require('./markup.cjs');
 const { shortcodeSyntax } = require('./shortcodes.cjs');
 
 function activate(context) {
-  const configuredShortcodes = () => shortcodeSyntax(vscode.workspace.getConfiguration('markdownChartPreview').get('shortcodes') ?? {});
+  const config = () => vscode.workspace.getConfiguration('markdownChartPreview');
+  const configuredShortcodes = () => shortcodeSyntax(config().get('shortcodes') ?? {});
+  const configuredTheme = () => {
+    const value = config().get('theme');
+    return value === 'light' || value === 'dark' ? value : 'vscode';
+  };
+  const colorThemeIsDark = ({ kind }) => kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast;
   let shortcodes = configuredShortcodes();
+  let theme = configuredTheme();
+  let editorDark = colorThemeIsDark(vscode.window.activeColorTheme);
   const output = vscode.window.createOutputChannel('Markdown Chart Preview', { log: true });
   const compiler = new Compiler();
   const dependencies = new Map();
@@ -84,8 +92,9 @@ function activate(context) {
           },
           image: (target) => readImage(vscode, target, signal),
         };
-        const prepare = input.mode === 'd2' ? prepareD2 : preparePlantUml;
-        const request = await prepare(entry, source, resolver);
+        const request = input.mode === 'd2'
+          ? { ...await prepareD2(entry, source, resolver), dark: input.dark }
+          : await preparePlantUml(entry, source, resolver, input.dark ? 'modern-dark' : 'modern-light');
         const sourceHash = hash(JSON.stringify(request));
         if (previous?.sourceHash === sourceHash) return previous;
         output.info(input.mode === 'd2' ? 'D2 compile' : 'PlantUML compile');
@@ -154,15 +163,25 @@ function activate(context) {
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => vscode.commands.executeCommand('markdown.preview.refresh')),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (!event.affectsConfiguration('markdownChartPreview.shortcodes')) return;
-      shortcodes = configuredShortcodes();
+      const updateShortcodes = event.affectsConfiguration('markdownChartPreview.shortcodes');
+      const nextTheme = configuredTheme();
+      if (!updateShortcodes && theme === nextTheme) return;
+      if (updateShortcodes) shortcodes = configuredShortcodes();
+      theme = nextTheme;
       return vscode.commands.executeCommand('markdown.preview.refresh');
+    }),
+    vscode.window.onDidChangeActiveColorTheme((active) => {
+      const dark = colorThemeIsDark(active);
+      if (dark === editorDark) return;
+      editorDark = dark;
+      if (theme === 'vscode') return vscode.commands.executeCommand('markdown.preview.refresh');
     }),
   );
 
   const mdInstances = new WeakSet();
   const host = {
     shortcodes: () => shortcodes,
+    theme: () => theme,
     begin(env) {
       if (!env?.currentDocument || !env.resourceProvider || env.resourceProvider.isDisposed === true) return;
       const uri = env.currentDocument;
@@ -180,15 +199,17 @@ function activate(context) {
       if (!batch) return { error: 'Open the built-in Markdown preview to render this block.' };
       if (!vscode.workspace.isTrusted) return { error: 'This source is unavailable in Restricted Mode.' };
       try {
-        const mode = ['d2', 'plantuml'].includes(type.id) ? type.id : 'text';
+        const compiled = type.id === 'd2' || type.id === 'plantuml';
+        const mode = compiled ? type.id : 'text';
+        const dark = compiled && (theme === 'dark' || (theme === 'vscode' && editorDark));
         if (ref) {
           const input = inputFor(vscode, batch.uri, ref);
-          return jobs.request(batch, { ...input, key: `${mode}:${input.key}`, mode });
+          return jobs.request(batch, { ...input, key: JSON.stringify([mode, input.key, dark]), mode, dark });
         }
         if (Buffer.byteLength(source) > MAX_SOURCE) return { error: 'Source exceeds 1 MiB.' };
         const sourceHash = hash(source);
         const inline = batch.uri.scheme === 'file' ? inputFor(vscode, batch.uri, `_mcp_inline.${mode === 'd2' ? 'd2' : 'puml'}`) : {};
-        return jobs.request(batch, { key: JSON.stringify([mode, batch.document, sourceHash]), mode, source, inlineUri: inline.uri, root: inline.root });
+        return jobs.request(batch, { key: JSON.stringify([mode, batch.document, sourceHash, dark]), mode, dark, source, inlineUri: inline.uri, root: inline.root });
       }
       catch (error) { return { error: error.message }; }
     },

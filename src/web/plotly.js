@@ -32,7 +32,18 @@ export async function draw(node, config, options) {
   if (geo) await (await import('./plotly-geo.js')).installGeo(config.layout);
   options.signal.throwIfAborted();
   const surface = plotSurface(node);
-  const layout = { ...config.layout, autosize: true };
+  const { theme } = options;
+  const axis = { gridcolor: theme.grid, zerolinecolor: theme.line, linecolor: theme.line };
+  const layout = {
+    template: { layout: {
+      colorway: theme.series, font: { color: theme.foreground, family: theme.font },
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      xaxis: axis, yaxis: axis,
+      scene: { xaxis: axis, yaxis: axis, zaxis: axis, bgcolor: theme.background },
+      geo: { bgcolor: theme.background, landcolor: theme.grid, oceancolor: theme.background, coastlinecolor: theme.muted },
+    } },
+    ...config.layout, autosize: true,
+  };
   delete layout.width;
   delete layout.height;
   const dispose = () => { resize.disconnect(); plotly.purge(surface); };

@@ -9,6 +9,23 @@ async function startPlantUml() {
   let viz;
   globalThis.Viz = { instance: () => (viz ??= instance()) };
   await import('../dist/host/plantuml-themes.cjs');
+  globalThis.PLANTUML_THEMES.plain = [
+    '<style>', 'root {', '  BackgroundColor white', '  FontColor black',
+    '  LineColor black', '  HyperLinkColor blue', '}', '</style>',
+  ].join('\n');
+  for (const [name, background, text, line, link] of [
+    ['modern-light', '#F8FAFC', '#1E293B', '#466284', '#075DB2'],
+    ['modern-dark', '#202630', '#EDF2F8', '#A3B7D4', '#8CC8FF'],
+  ]) {
+    globalThis.PLANTUML_THEMES[name] = `<style>
+root {
+  BackgroundColor ${background}
+  FontColor ${text}
+  LineColor ${line}
+  HyperLinkColor ${link}
+}
+</style>`;
+  }
   return import('../dist/host/plantuml-engine.mjs');
 }
 
@@ -28,7 +45,18 @@ async function render(input) {
     d2 = new D2();
   }
   const request = typeof input === 'string' ? { fs: { 'index.d2': input }, inputPath: 'index.d2' } : { fs: input.fs, inputPath: input.inputPath };
-  return d2.renderSVG(request);
+  if (input.dark === undefined) return d2.renderSVG(request);
+  const { diagram, renderOptions } = await d2.compile(request);
+  if (renderOptions.ascii || renderOptions.target || renderOptions.animateInterval) return d2.renderSVG(request);
+  const { themeID, darkThemeID, themeOverrides, darkThemeOverrides } = renderOptions;
+  // The engine reports 0 for its default theme. Preserve non-default themes and authored palettes.
+  return d2.render(diagram, {
+    ...renderOptions,
+    themeID: input.dark ? darkThemeID ?? (themeID === 0 && !themeOverrides ? 200 : themeID) : themeID,
+    themeOverrides: input.dark ? darkThemeOverrides ?? (darkThemeID == null ? themeOverrides : null) : themeOverrides,
+    darkThemeID: null,
+    darkThemeOverrides: null,
+  });
 }
 
 parentPort.on('message', async (input) => {

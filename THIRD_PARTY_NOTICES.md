@@ -1,16 +1,17 @@
 # Third-party notices
 
-The VSIX includes the applicable package notices in `dist/licenses` and the upstream D2 notices in `node_modules/@d2lang/d2`. Bundled JavaScript preserves its upstream legal comments. Exact package versions and archive integrity values are recorded in `package-lock.json`.
+[简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
+
+The original extension source and documentation are available under the MIT License in [LICENSE](LICENSE). The components listed below retain their upstream terms. The VSIX includes their notices in `dist/licenses` and the upstream D2 notices in `node_modules/@d2lang/d2`. Bundled JavaScript preserves upstream legal comments. Package versions and archive integrity values are recorded in `package-lock.json`. Vendored assets are pinned in `vendor/sha256.json`.
 
 | Component | Distributed code and assets |
 | --- | --- |
 | Chart.js 4.6.2 | Chart.js and @kurkle/color, MIT |
-| ECharts 5.6.0 | ECharts and ZRender under Apache-2.0, ECharts-GL, ClayGL and liquidfill under MIT, wordcloud under ISC with its upstream third-party copyrights |
-| Plotly.js 4.3.1 | Basic, cartesian, geo, gl2d, gl3d, finance and strict packages under MIT. Natural Earth-based topology comes from the same release's distribution. |
-| draw.io | maxGraph under Apache-2.0 and fflate under MIT. Basic, flowchart and BPMN vector stencils from diagrams.net v24.7.17 are distributed under the upstream CC BY 4.0 notice. Image elements are skipped when the preview registers stencils. |
-| Excalidraw 0.18.1 | Exporter under MIT, with its packaged fonts and their embedded attribution and license records copied into `dist/licenses/excalidraw-fonts.txt` |
-| D2 0.2.0 | Official package, MPL-2.0, with its original WASM, Node entry, worker and notices |
-| PlantUML | Headless engine from `@plantuml/mcp-js` 0.2.4 under MIT, upstream theme table, Viz.js 3.28.0 under MIT, and Graphviz 15.0.0 under EPL-2.0 as recorded by Viz.js |
+| ECharts 5.6.0 | ECharts and ZRender under Apache-2.0, ECharts-GL, ClayGL and liquidfill under MIT, and ECharts WordCloud under ISC with WordCloud2.js under MIT. The build adapts the ClayGL compositor for the preview CSP. |
+| Plotly.js 4.3.1 | Basic, cartesian, geo, gl2d, gl3d, finance and strict packages under MIT. The offline topologies come from the same release and use public-domain Natural Earth data. [Natural Earth terms](https://www.naturalearthdata.com/about/terms-of-use/) |
+| draw.io | maxGraph under Apache-2.0 and fflate under MIT. JGraph's basic, flowchart and BPMN vector stencils from diagrams.net v24.7.17 are distributed under CC BY 4.0. The renderer skips image elements at registration time. [Upstream stencils](https://github.com/jgraph/drawio/tree/v24.7.17/src/main/webapp/stencils) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Excalidraw 0.18.1 | Exporter, React, React DOM, and Scheduler under MIT. The font notices and OFL text are included. The build uses OFL-1.1 Arimo for the legacy Liberation Sans slot and removes the upstream font CDN fallback. [Excalidraw fonts](https://github.com/excalidraw/excalidraw/tree/v0.18.1/packages/excalidraw/fonts) · [Arimo and its notice](https://github.com/google/fonts/tree/903d46673260c1f4c7f7ef67f5190fb03eab5042/ofl/arimo) |
+| D2.js 0.2.0 | Official package under MPL-2.0, including the original D2 v0.10.0 WASM, Node entry and worker. The MPL-2.0 source is available at the pinned D2 revision. [D2 source](https://github.com/d2lang/d2/tree/b463ea5d47272f4da6e1e08012dbb15a6a4dbcde) · [D2.js source and build files](https://github.com/d2lang/d2/tree/b463ea5d47272f4da6e1e08012dbb15a6a4dbcde/d2js) |
+| PlantUML | MIT engine from `@plantuml/mcp-js` 0.2.4. The theme table includes upstream entries with MIT or Apache-2.0 grants and the extension's own plain theme. Upstream theme notices identify Brett Schwarz, Drakemor and Future Architect. [Engine source](https://github.com/plantuml/plantuml/tree/a00eddaf700c0681a642ddd11c4f95e0ade8cdc9/plantuml-mcp-js) · [Theme source](https://github.com/plantuml/plantuml/blob/a00eddaf700c0681a642ddd11c4f95e0ade8cdc9/src/main/teavm/generated/themes.js) |
+| Viz.js 3.28.0 | Viz.js under MIT, Graphviz 15.0.0 under EPL-2.0, and Expat 2.8.1 under MIT. The EPL-2.0 source is available in the Graphviz release archive. The VSIX includes the upstream build provenance. [Viz.js source and build files](https://github.com/mdaines/viz-js/tree/b9f689720033ec89b678cf0b151817728b6be1de) · [Graphviz source archive](https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/15.0.0/graphviz-15.0.0.tar.gz) · [Expat source](https://github.com/libexpat/libexpat/tree/R_2_8_1/expat) |
 | XML parsing | saxes and xmlchars under ISC |
-
-Vendored source pointers and checksums are documented alongside the source. [D2](https://github.com/d2lang/d2) · [Plotly topology](https://github.com/plotly/plotly.js/tree/v4.3.1/dist/topojson) · [Excalidraw](https://github.com/excalidraw/excalidraw/tree/v0.18.1) · [PlantUML theme table](https://github.com/plantuml/plantuml/blob/a00eddaf700c0681a642ddd11c4f95e0ade8cdc9/src/main/teavm/generated/themes.js) · [Viz.js](https://github.com/mdaines/viz-js/tree/b9f689720033ec89b678cf0b151817728b6be1de) · [draw.io stencils](https://github.com/jgraph/drawio/tree/v24.7.17/src/main/webapp/stencils)

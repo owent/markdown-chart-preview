@@ -29,7 +29,8 @@ export async function draw(node, config, options) {
   }
   validate(config);
   const surface = plotSurface(node);
-  const chart = echarts.init(surface, null, { renderer: webgl ? 'canvas' : 'svg', devicePixelRatio: Math.min(2, window.devicePixelRatio || 1) });
+  const { theme } = options;
+  const chart = echarts.init(surface, theme.dark ? 'dark' : null, { renderer: webgl ? 'canvas' : 'svg', devicePixelRatio: Math.min(2, window.devicePixelRatio || 1) });
   const resize = new ResizeObserver(() => chart.resize());
   try {
     if (config.tooltip) for (const tooltip of [].concat(config.tooltip)) tooltip.renderMode = 'richText';
@@ -37,7 +38,10 @@ export async function draw(node, config, options) {
       config.animation = false;
       for (const grid of [].concat(config.grid3D ?? [])) if (grid.viewControl) grid.viewControl.autoRotate = false;
     }
-    chart.setOption(config);
+    chart.setOption({
+      backgroundColor: 'transparent', color: theme.series, ...config,
+      textStyle: { color: theme.foreground, fontFamily: theme.font, ...config.textStyle },
+    });
     resize.observe(surface);
   } catch (error) {
     chart.dispose();

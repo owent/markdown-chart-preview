@@ -24,6 +24,8 @@ function activate(context) {
       }
     },
     configureShortcodes: (value) => vscode.workspace.getConfiguration('markdownChartPreview').update('shortcodes', value ?? undefined, vscode.ConfigurationTarget.Global),
+    configureTheme: (value) => vscode.workspace.getConfiguration('markdownChartPreview').update('theme', value ?? undefined, vscode.ConfigurationTarget.Global),
+    openThemeSettings: () => vscode.commands.executeCommand('workbench.action.openSettings', '@id:markdownChartPreview.theme'),
     theme: (value) => vscode.workspace.getConfiguration('workbench').update('colorTheme', value ?? undefined, vscode.ConfigurationTarget.Global),
     async diagnostics() {
       const extension = vscode.extensions.getExtension('owent.markdown-chart-preview');

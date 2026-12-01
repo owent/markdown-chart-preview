@@ -16,6 +16,21 @@ class Parallelogram extends ActorShape {
 }
 ShapeRegistry.add('parallelogram', Parallelogram);
 
+const styles = new CSSStyleSheet();
+styles.replaceSync(`
+  .tools { display: flex; gap: 4px; padding: 4px 0; }
+  button, select {
+    color: var(--mcp-foreground);
+    background: var(--mcp-control-background);
+    border: 1px solid var(--mcp-control-border);
+    border-radius: 4px;
+    font: inherit;
+    padding: 2px 8px;
+  }
+  :focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
+  .paper { position: relative; overflow: auto; min-height: 4rem; background: #f8fafc; border-radius: 6px; }
+`);
+
 function xml(text) {
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Document types and entities are unavailable in draw.io previews.');
   const document = new DOMParser().parseFromString(text, 'application/xml');
@@ -99,11 +114,11 @@ export function draw(node, source) {
   if (initial >= pages.length) throw Error(`Draw.io page ${initial} does not exist.`);
   const wrapper = document.createElement('div');
   const tools = document.createElement('div');
-  tools.style.cssText = 'display:flex;gap:0.4em;padding:0.25em;color:var(--vscode-foreground)';
+  tools.className = 'tools';
   const canvas = document.createElement('div');
-  canvas.style.cssText = 'position:relative;overflow:auto;min-height:4rem;background:#fafafa';
+  canvas.className = 'paper';
   wrapper.append(tools, canvas);
-  shadowMount(node, wrapper);
+  shadowMount(node, wrapper).adoptedStyleSheets = [styles];
   let graph;
   function show(index) {
     graph?.destroy();
