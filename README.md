@@ -58,6 +58,10 @@ The default closing prefix is `/`. Set `enabled` to `false` to turn off shortcod
 
 Relative paths resolve from the Markdown document in the preview. Trusted workspaces allow files under the same workspace root. A single-file window uses the Markdown document's directory as its boundary. D2 and PlantUML dependencies resolve from the file that refers to them. Editing an open dependency or saving a change refreshes the preview. Run **Markdown Chart Preview: Retry Sources** after a deferred job or a read failure.
 
+## Render concurrency
+
+Use the extension's concurrency settings to limit source jobs, preview draws, and live WebGL charts. [Render concurrency](docs/usage.md#render-concurrency)
+
 ## Build and verify
 
 Run `npm ci`, `npm test`, and `npm run package:vsix` to build `dist/markdown-chart-preview.vsix`. Use `npm run test:engines` to verify D2 and PlantUML output. To exercise the native preview, run `node test/vsix-smoke.mjs <Code executable> <out/cli.js>`. The test supports `--no-workspace`, `--no-webgl`, `--development`, and `--pressure`. [Verification record](docs/verification.md) · [Execution plan](PLAN.md)

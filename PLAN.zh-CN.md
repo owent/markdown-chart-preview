@@ -15,12 +15,13 @@
 | P2 前端六种图表 | 已完成 | Windows 全文、Strict CSP、WebGL 不可用、压缩 draw.io、本地字体、主题和 Plotly 分包切换已通过。Linux 桌面在只有回环接口的网络命名空间使用软件 WebGL，冷启动通过全文 35 个图表和 3 个代码块，预览外部 HTTP(S) 请求为 0。 |
 | P3 D2 和 PlantUML | 已完成 | Windows 验证原稿八个实例、相对依赖实时更新、本地图标、主题和安全链接。独立 Windows Node、Electron Node 和 Debian WSL 原生 Node 的引擎测试通过。 |
 | 三预览压力与回收 | 已完成 | Windows 三个预览、100 个重复图、100 个不同图、20 次编辑、超限和十轮开关通过。待办峰值 32，空闲后活跃任务、监听器和 worker 均回到 0。 |
-| P4 工件和平台 | 工件已交付，macOS 图形验收待完成 | Windows 桌面、Linux 桌面（Debian WSLg）及 Windows VS Code Remote/WSL 通过全文和进阶样例。macOS CI 的单元、打包和引擎步骤通过。图形冒烟已连接 Electron，随后等待 VS Code 工作台超时。测试现会检查所有浏览器上下文，并在找不到工作台时记录可用目标。修订后的 macOS 测试仍待运行。 [CI 记录](https://github.com/owent/markdown-chart-preview/actions/runs/46591981856/job/142451804019#step:8:1) |
-| VS Code Marketplace 首次发布 | 已完成 | 公开页面已提供 `owent.markdown-chart-preview@0.1.0`，已用隔离的 Windows 配置从商店成功安装该版本。 [商店页面](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) |
+| P4 工件和平台 | 工件已交付，macOS 图形验收待完成 | Windows 桌面、Linux 桌面（Debian WSLg）及 Windows VS Code Remote/WSL 通过全文和进阶样例。macOS CI 在 `10415e6` 通过单元、打包和引擎步骤，修订后的图形冒烟已执行，仍失败。首次运行在等待工作台时超时。 [最新 macOS CI](https://github.com/owent/markdown-chart-preview/actions/runs/46612619025/job/142521434562) |
+| VS Code Marketplace 首次发布 | 已完成 | 已用隔离的 Windows 配置从商店成功安装首个版本 `owent.markdown-chart-preview@0.1.0`。 [商店页面](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview) |
 | 首次发布许可证 | 已落实 | 原创代码和文档采用 MIT。VSIX 附第三方条款、声明和 D2、Graphviz 等对应源码入口。PlantUML 使用上游 MIT 引擎，排除 GPL 主题与授权未明确的第三方主题。Excalidraw 的旧 Liberation Sans 字体替换为 OFL-1.1 Arimo。 |
-| 中英文文档 | 已在本地完成，待更新商店 | 本地 VSIX 采用英文 README，并附中英文使用手册、执行计划、验收记录和第三方声明。商店当前的 0.1.0 仍附旧版中文 README。 [完整使用手册](docs/usage.zh-CN.md) |
+| 中英文文档 | 已完成，已核对商店包 | 商店 0.2.0 包已采用英文详情页，并附中英文使用手册。VSIX 还附有中英文执行计划、验收记录和第三方声明。 [完整使用手册](docs/usage.zh-CN.md) |
 | 预览主题设置 | 已完成，Windows 已验收 | 设置面板默认 Follow VS Code，也可固定 Light 或 Dark。成品 VSIX 验收覆盖三种模式的切换、图内显式配色和各渲染器的主题行为。 [主题用法](docs/usage.zh-CN.md#预览主题) |
-| 本地发布版本 | 0.2.0 | 包含主题设置、中英文文档及已审查的许可证和资源更新。用 `npm run package:vsix` 生成 VSIX。 |
+| 渲染并发配置 | 已完成并验证 | Windows、Linux 离线桌面和 Remote/WSL 的成品 VSIX 均通过全文和设置即时更新。Windows 三预览压力测试的宿主活动任务峰值为 2、队列峰值为 32。100 个不同图经重试全部完成，关闭并空闲后任务、监听器和 worker 均归零。 [验收记录](docs/verification.zh-CN.md#压力验收) |
+| 发布版本 | 0.3.0 | 新增可配置的并发上限，Chart.js 和 WebGL 图滚出视口时释放画布。用 `npm run package:vsix` 生成 VSIX。 |
 
 完成新的验收后更新本表及[验收记录](docs/verification.zh-CN.md)。Vega-Lite 属于后续范围。当前 PlantUML 静态相对 include 由内置引擎覆盖，外部工具安装器的触发条件尚未成立。
 
@@ -91,14 +92,14 @@
 
 ## 并发、内存与信任边界
 
-下列数值是**拟定默认值**，用于第一轮压力测试。测试后在计划旁记录机器、基线、实测峰值和调整依据。
+下列数值为压力验收采用的默认值。测试后在计划旁记录机器、基线、实测峰值和调整依据。
 
 | 控制对象 | 初值及作用域 | 达到上限后的行为 |
 | --- | --- | --- |
-| 编译、读取和待办 | 每个 extension host 同时 1 个重型作业（D2 与 PlantUML 共享）、2 个异步读取、最多 32 个待执行作业；文档编辑防抖 250 ms | 同键合并、公平轮转文档；旧版任务取消，新请求替换旧请求。满队列延后并分批推进，限制每个版本的总工作量 |
+| 编译、读取和待办 | 每个扩展宿主默认 2 个活动源文件任务和 32 个待执行任务。D2 与 PlantUML 共用活动上限中的一个编译槽。文档编辑防抖 250 ms | 同键合并，按文档轮转。过期任务取消后在清理结束时释放槽位。队列满时延后任务，供重试分批处理 |
 | 缓存与工件 | 宿主结果 LRU 同时限制 64 MiB 和 128 项；源文件 1 MiB、单 SVG 输出 4 MiB、每个渲染请求及其递归依赖合计 8 MiB | 在读取、展开、解析、输出各阶段分别计量，超限局部提示；对错误也按版本短暂去重。缓存键含源码、基准 URI、依赖版本、选项、引擎版本及相关主题 |
 | worker 与执行时间 | 单个重型作业 10 s，空闲 30 s 后释放引擎；配置切换或宿主退出时清理 | 到时终止执行单元并回收子 worker，丢弃过期返回。单独记录 WASM/原生内存和宿主 RSS；JS 堆限制和 Promise 超时都不能强制限制这些内存 |
-| 每个预览的 UI | 可见区域优先，同时启动 1 个图；最多保留 2 个活跃 WebGL 图实例；对像素面积、设备像素比、点数、场景元素及解压尺寸预设上限 | `IntersectionObserver` 和页面可见性控制排队，离屏重图释放或替换为静态占位；回到视口重建。同步 JS/布局需要预检，无法靠定时器抢占 |
+| 每个预览的 UI | 单个 webview 默认允许 1 个绘制任务和 2 个活跃 WebGL 图。限制像素面积、设备像素比、点数、场景元素及解压尺寸 | 每轮事件循环最多启动一个可见图块。释放滚出视口或隐藏预览中的 Chart.js 画布和 WebGL 图，并保留其布局高度 |
 | 文档更新与退出 | 静止版本每批结果最多请求一次全局刷新；默认整篇文章的后台工作合为一批 | 以文档版本和就绪签名去重。刷新不延长旧任务生命周期；调用 Chart.destroy、ECharts.dispose、Plotly.purge，断开 observer、清理定时器与子树引用（Strict CSP 下不使用 `blob:` URL） |
 
 宿主队列覆盖该宿主服务的多个文档和预览。预览脚本的 UI 配额适用于本扩展管理的单个 webview；委托给内置 Mermaid 的绘制由 VS Code 调度，要单测长文与频繁编辑。两个窗口或远程宿主各有自己的预算。宿主无法通过公开接口获得图块的视口位置，重型任务靠有界批次与队列控制，视口调度用于预览侧绘图。

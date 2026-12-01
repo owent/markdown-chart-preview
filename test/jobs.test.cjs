@@ -11,6 +11,7 @@ function harness(t, options = {}) {
   const work = [];
   const watchers = new Map();
   const jobs = new Jobs({
+    maxActive: 1,
     refreshDelay: 5,
     debounce: 5,
     watch({ key }, notify) {
@@ -27,7 +28,7 @@ function harness(t, options = {}) {
   t.after(() => jobs.dispose());
   function render(document, version, ...keys) {
     const batch = jobs.begin(document, version);
-    const results = keys.map((key) => jobs.request(batch, { key }));
+    const results = keys.map((input) => jobs.request(batch, typeof input === 'string' ? { key: input } : input));
     jobs.end(batch);
     return results;
   }
@@ -117,6 +118,50 @@ test('alternates among three document owners while retaining each document’s q
     h.work[index].resolve({ svg: key });
     await Promise.resolve();
   }
+});
+
+test('shares one compiler slot and enforces live limits across documents', async (t) => {
+  const h = harness(t, { maxActive: 2, maxPending: 8 });
+  h.render('one', 1, { key: 'd2', mode: 'd2' });
+  h.render('two', 1, { key: 'plantuml', mode: 'plantuml' }, 'read', 'next');
+  h.render('three', 1, 'next');
+  assert.deepEqual(h.work.map(({ key }) => key), ['d2', 'read']);
+  assert.equal(h.jobs.diagnostics().peakActive, 2);
+  h.jobs.setLimits({ maxActive: 1, maxPending: 1 });
+  assert.equal(h.jobs.pending.size, 1);
+  assert.match(h.jobs.request(h.jobs.begin('three', 1), { key: 'next' }).error, /deferred/);
+  h.work[1].resolve({ source: 'read' });
+  await Promise.resolve();
+  assert.equal(h.work.length, 2);
+  h.work[0].resolve({ svg: 'd2' });
+  await Promise.resolve();
+  assert.equal(h.work[2].key, 'plantuml');
+  h.work[2].resolve({ svg: 'plantuml' });
+  await Promise.resolve();
+  h.jobs.retry();
+  assert.equal(h.work[3].key, 'next');
+});
+
+test('holds a canceled compiler slot until its worker exits, even when its key is requested again', async (t) => {
+  const work = [];
+  const h = harness(t, {
+    maxActive: 2,
+    run: ({ key }, signal) => new Promise((resolve) => work.push({ key, signal, resolve })),
+  });
+  const diagram = { key: 'same', mode: 'd2' };
+  h.render('one', 1, diagram);
+  h.jobs.suspend('one');
+  h.render('one', 2, diagram);
+  h.render('two', 1, 'source');
+  assert.equal(work[0].signal.aborted, true);
+  assert.deepEqual(work.map(({ key }) => key), ['same', 'source']);
+  work[0].resolve({ error: 'cancelled' });
+  await Promise.resolve();
+  assert.deepEqual(work.map(({ key }) => key), ['same', 'source', 'same']);
+  work[2].resolve({ svg: 'current' });
+  work[1].resolve({ source: 'other' });
+  await Promise.resolve();
+  assert.deepEqual(h.render('one', 2, diagram), [{ svg: 'current' }]);
 });
 
 test('worker timeout terminates a hanging worker before accepting the next job', async () => {

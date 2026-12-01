@@ -440,6 +440,21 @@ An unrecognized file suffix can still display as code if the file is text. Commo
 - After installation, supported previews use packaged engines, fonts, stencils, and map data. Remote images, map tiles, custom scripts, and remote compiler dependencies are unavailable in those renderers. To use a raster image inside a supported scene or chart, embed a PNG, JPEG, GIF, or WebP data URL where the engine accepts it. D2 can additionally read a supported local raster when compiling.
 - Use desktop VS Code or a remote Node extension host for this extension. The web-only extension host cannot run it.
 
+## Render concurrency
+
+In **Settings**, search for `@ext:owent.markdown-chart-preview` to find these controls. Changes apply to open previews.
+
+| Setting | Default | Range | Scope |
+| --- | ---: | ---: | --- |
+| `markdownChartPreview.maxConcurrentHostJobs` | 2 | 1–4 | Active source jobs across previews in one extension host. This includes one shared D2 or PlantUML compilation. |
+| `markdownChartPreview.maxQueuedHostJobs` | 32 | 1–64 | Source jobs waiting in that extension host. |
+| `markdownChartPreview.maxConcurrentPreviewRenders` | 1 | 1–3 | Draws in progress in each Markdown preview. |
+| `markdownChartPreview.maxLiveWebGLCharts` | 2 | 1–2 | WebGL charts drawing or displayed in each preview. |
+
+To reduce resource use, set the host and WebGL limits to `1`, keep the preview draw limit at `1`, and use a smaller queue such as `16`. If the queue fills, run **Markdown Chart Preview: Retry Sources** to process the deferred blocks in batches. When you lower a limit, in-flight work holds its slot until it finishes or cancellation completes.
+
+The preview starts draws in the visible area. It releases Chart.js canvases and WebGL charts when you scroll them out of view or hide the preview. A WebGL chart waiting for a slot draws once another leaves the viewport. VS Code schedules the built-in Mermaid renderer. Other VS Code windows, remote extension hosts, and applications have their own resource use.
+
 ## Troubleshooting
 
 | If you see | Check |
@@ -452,6 +467,6 @@ An unrecognized file suffix can still display as code if the file is text. Commo
 | A figure has yet to appear | Scroll it into view. For a WebGL figure, scroll other WebGL plots out of view. When the host cannot create a WebGL context, use a non-WebGL trace if the chart allows it. |
 | Mermaid is unavailable | Make sure VS Code's built-in Mermaid feature is enabled and reload the preview. |
 
-The extension caps each source at 1 MiB. D2 and PlantUML dependencies can use up to 32 files, 8 nested levels, and 8 MiB expanded input. Compiled SVG output has a 4 MiB limit. The host queues up to 32 jobs and allows 10 seconds per heavy compilation. Each preview can display two live WebGL figures at once.
+The extension caps each source at 1 MiB. D2 and PlantUML dependencies can use up to 32 files, 8 nested levels, and 8 MiB expanded input. Compiled SVG output has a 4 MiB limit. Each heavy compilation has a 10-second timeout.
 
 Chart.js, ECharts, and Plotly each enforce a budget of 100,000 counted data points. ECharts and Plotly allow up to 1,000 series or traces, and Excalidraw allows up to 5,000 scene elements. A draw.io file can contain up to 64 pages. Each compressed page can expand to at most 4 MiB, and the preview enforces XML and canvas bounds. [Verification and platform coverage](verification.md)

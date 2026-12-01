@@ -58,6 +58,10 @@
 
 相对路径以当前预览的 Markdown 文件为基准。已信任工作区允许访问同一工作区根下的文件，单文件窗口以文章目录为界。D2、PlantUML 的间接依赖以引用它的源文件为基准。保存或编辑已打开的依赖会更新预览。任务延后或读取失败后，可运行 `Markdown Chart Preview: Retry Sources`。
 
+## 渲染并发
+
+可在扩展设置中控制源文件任务、预览绘制及 WebGL 图表数量。 [渲染并发](docs/usage.zh-CN.md#渲染并发)
+
 ## 构建
 
 执行 `npm ci`、`npm test` 和 `npm run package:vsix`，制品位于 `dist/markdown-chart-preview.vsix`。`npm run test:engines` 验证 D2 和 PlantUML 的实际输出。原生预览验收使用 `node test/vsix-smoke.mjs <Code.exe> <out/cli.js>`，可加 `--no-workspace`、`--no-webgl`、`--development` 或 `--pressure`。 [验收记录](docs/verification.zh-CN.md) · [执行计划](PLAN.zh-CN.md) · [第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)

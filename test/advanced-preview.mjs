@@ -152,4 +152,38 @@ export async function runAdvanced({ workspace, driver, until, frameFor, count, n
   assert.ok(await plotly.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => /plotly-strict-/.test(name))));
   assert.equal(await driver('closePreviews'), 1);
   console.log('PASS Plotly basic, single GL3D and mixed strict bundles on one changing document');
+
+  await driver('configureConcurrency', {
+    maxConcurrentHostJobs: 1, maxQueuedHostJobs: 4, maxConcurrentPreviewRenders: 2, maxLiveWebGLCharts: 1,
+  });
+  const webgl = '```plotly {extensions=gl2d height=200}\n{"data":[{"type":"scattergl","x":[1,2],"y":[1,2],"mode":"markers"}]}\n```';
+  const bar = '```chart {height=160}\n{"type":"bar","data":{"labels":["A","B"],"datasets":[{"data":[2,5]}]}}\n```';
+  const limited = await open('concurrency.md', 'Configured render limits', [bar, webgl, webgl, 'Scroll gap.\n\n'.repeat(40), webgl].join('\n\n'));
+  const charts = limited.locator('.mcp-plotly');
+  const firstWebGL = charts.nth(0);
+  const secondWebGL = charts.nth(1);
+  const lastWebGL = charts.nth(2);
+  await firstWebGL.locator('canvas').first().waitFor({ timeout: 9000 });
+  await limited.locator('.mcp-chart canvas').waitFor({ timeout: 3500 });
+  assert.equal(await firstWebGL.getAttribute('data-mcp-max-renders'), '2');
+  assert.equal(await firstWebGL.getAttribute('data-mcp-max-webgl'), '1');
+  assert.equal(await secondWebGL.locator('canvas').count(), 0);
+  const host = await driver('diagnostics');
+  assert.equal(host.maxActive, 1);
+  assert.equal(host.maxPending, 4);
+  await lastWebGL.scrollIntoViewIfNeeded();
+  await lastWebGL.locator('canvas').first().waitFor({ timeout: 9000 });
+  assert.equal(await firstWebGL.locator('canvas').count(), 0);
+  assert.equal(await limited.locator('.mcp-chart canvas').count(), 0);
+  await limited.locator('.mcp-chart').scrollIntoViewIfNeeded();
+  await limited.locator('.mcp-chart canvas').waitFor({ timeout: 3500 });
+  await driver('configureConcurrency');
+  await until(async () => {
+    const frame = await frameFor('Configured render limits');
+    const node = frame.locator('.mcp-plotly').first();
+    return await node.getAttribute('data-mcp-max-renders', { timeout: 1000 }) === '1' &&
+      await node.getAttribute('data-mcp-max-webgl', { timeout: 1000 }) === '2';
+  }, 'setting changes did not reach the open preview');
+  assert.equal(await driver('closePreviews'), 1);
+  console.log('PASS configured host and preview limits, one live WebGL chart, and canvas cleanup on scrolling');
 }

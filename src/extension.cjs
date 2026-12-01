@@ -7,6 +7,13 @@ const { inputFor, readSource, readImage, uriKey, MAX_SOURCE } = require('./files
 const { prepareD2, preparePlantUml, virtualName } = require('./compile-input.cjs');
 const { installMarkup } = require('./markup.cjs');
 const { shortcodeSyntax } = require('./shortcodes.cjs');
+const settings = require('../package.json').contributes.configuration.properties;
+
+function limit(config, name) {
+  const { minimum, maximum, default: fallback } = settings[`markdownChartPreview.${name}`];
+  const value = config.get(name);
+  return Number.isInteger(value) && value >= minimum && value <= maximum ? value : fallback;
+}
 
 function activate(context) {
   const config = () => vscode.workspace.getConfiguration('markdownChartPreview');
@@ -15,9 +22,19 @@ function activate(context) {
     const value = config().get('theme');
     return value === 'light' || value === 'dark' ? value : 'vscode';
   };
+  const configuredConcurrency = () => {
+    const current = config();
+    return {
+      maxActive: limit(current, 'maxConcurrentHostJobs'),
+      maxPending: limit(current, 'maxQueuedHostJobs'),
+      renders: limit(current, 'maxConcurrentPreviewRenders'),
+      webgl: limit(current, 'maxLiveWebGLCharts'),
+    };
+  };
   const colorThemeIsDark = ({ kind }) => kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast;
   let shortcodes = configuredShortcodes();
   let theme = configuredTheme();
+  let concurrency = configuredConcurrency();
   let editorDark = colorThemeIsDark(vscode.window.activeColorTheme);
   const output = vscode.window.createOutputChannel('Markdown Chart Preview', { log: true });
   const compiler = new Compiler();
@@ -61,6 +78,8 @@ function activate(context) {
   }
 
   const jobs = new Jobs({
+    maxActive: concurrency.maxActive,
+    maxPending: concurrency.maxPending,
     run: async (input, signal, previous) => {
       const subscription = subscriptions.get(input.key);
       const used = new Map();
@@ -165,10 +184,16 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((event) => {
       const updateShortcodes = event.affectsConfiguration('markdownChartPreview.shortcodes');
       const nextTheme = configuredTheme();
-      if (!updateShortcodes && theme === nextTheme) return;
+      const nextConcurrency = configuredConcurrency();
+      const refresh = updateShortcodes || theme !== nextTheme ||
+        concurrency.renders !== nextConcurrency.renders || concurrency.webgl !== nextConcurrency.webgl;
+      if (concurrency.maxActive !== nextConcurrency.maxActive || concurrency.maxPending !== nextConcurrency.maxPending) {
+        jobs.setLimits(nextConcurrency);
+      }
+      concurrency = nextConcurrency;
       if (updateShortcodes) shortcodes = configuredShortcodes();
       theme = nextTheme;
-      return vscode.commands.executeCommand('markdown.preview.refresh');
+      if (refresh) return vscode.commands.executeCommand('markdown.preview.refresh');
     }),
     vscode.window.onDidChangeActiveColorTheme((active) => {
       const dark = colorThemeIsDark(active);
@@ -182,6 +207,7 @@ function activate(context) {
   const host = {
     shortcodes: () => shortcodes,
     theme: () => theme,
+    previewLimits: () => concurrency,
     begin(env) {
       if (!env?.currentDocument || !env.resourceProvider || env.resourceProvider.isDisposed === true) return;
       const uri = env.currentDocument;

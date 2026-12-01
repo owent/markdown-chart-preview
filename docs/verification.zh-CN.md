@@ -11,7 +11,7 @@
 - Windows Strict CSP 下冷启动通过。隔离 Chromium 拒绝外网 DNS 查询，并在预览请求层阻断外部 HTTP(S)，日志记录零外部请求。WebGL 不可用测试在实际预览 frame 模拟 API 返回空值，仍可绘制其他图块并显示对应局部诊断。
 - VSIX 解包校验包括 D2 WASM 与 worker、MIT 版 PlantUML、筛选后的主题表、Viz.js、地理数据分块、233 个 WOFF2 字体及 OFL-1.1 Arimo。包内还有 MIT 许可证、第三方声明及 256×256 PNG 商店图标。应用 `npm ci`、`npm test`、`npm run package:vsix` 和 `npm run test:engines` 可复现构建与非 GUI 校验。 [构建说明](../README.zh-CN.md) · [第三方声明](../THIRD_PARTY_NOTICES.zh-CN.md)
 - 发布包的 Windows 全文与进阶用例通过。PlantUML `plain` 和 `cerulean-outline` 正常绘制，显式指定 `sunlust` 时显示局部诊断。Excalidraw 旧字体槽位成功从 VSIX 加载 Arimo，深色和浅色主题均渲染。预览外部 HTTP(S) 请求为 0。
-- 2026-12-01，`vsce show owent.markdown-chart-preview --json` 确认公开版本为 0.1.0。在隔离的用户、共享数据和扩展目录中运行 `code --install-extension owent.markdown-chart-preview@0.1.0` 成功，随后扩展列表显示该版本。从商店下载的 VSIX 使用英文清单描述，README 仍是旧版中文。新版中英文手册已纳入本地包。 [商店页面](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview)
+- 已从商店将公开首版 0.1.0 安装到隔离的用户、共享数据和扩展目录。该版本采用英文清单描述，附原来的中文 README。2026-12-01 复查公开的 0.2.0 包，确认其中采用英文 README，并附中英文使用手册。 [商店页面](https://marketplace.visualstudio.com/items?itemName=owent.markdown-chart-preview)
 - 用扩展实际使用的 Markdown 解析器检查了两份使用手册，每份包含 17 段示例和 53 个图表或代码块。检查覆盖样例文件、代码行号及渲染器的输入格式，5 个不同的行内 D2 和 PlantUML 示例均编译出 SVG。Windows 使用修订后的图形脚本再次通过成品 VSIX 的原稿与进阶用例，预览外部 HTTP(S) 请求为 0。 [使用手册](usage.zh-CN.md)
 - Windows 成品 VSIX 验收检查了 VS Code 设置面板中的主题下拉菜单，并在打开的预览中切换 Light Modern、Dark Modern 及与编辑器相反的固定配色。实测项目包括 Chart.js 显式系列颜色的像素、ECharts 和 Plotly 标签颜色、D2 和 PlantUML 的 SVG 配色、显式 PlantUML `plain` 主题、Excalidraw 明暗 SVG 导出及 draw.io 控件颜色。普通 Markdown 未加载图表引擎。 [主题用法](usage.zh-CN.md#预览主题)
 
@@ -29,6 +29,12 @@
 
 队列观察峰值 32 项，结果缓存观察峰值 1.60 MiB，100 个重复图块的首批结果约 1.69 s 到达。表中 RSS 是各时点的进程级采样，仍由操作系统保留的内存也计在其中。
 
+加入可配置上限后，在 Windows VS Code 1.148.0 用成品 VSIX 加 `--pressure` 通过全文、进阶和三预览验收。活动宿主任务峰值为 2，排队任务峰值为 32，结果缓存峰值为 1.60 MiB。100 个重复图块只编译一次，1.04 s 后就绪。100 个不同图块经分批重试全部完成，连续 20 次编辑后预览显示最后一版。十轮开关并等待空闲后，活动与排队任务、文件监听器和 worker 均归零。预览外部 HTTP(S) 请求为 0。
+
+同轮测试中，隔离扩展宿主在压力测试前、首批不同图完成时、回收后分别采样到 392、413、271 MiB RSS。含工作台的 Electron renderer 进程合计分别为 1,265、1,632、1,167 MiB。首次采样前已跑过全文和进阶用例。另实测 WebGL 设为 1 后，可通过滚动释放并重建画布。Windows Node 26.13.1 和 Debian WSL Node 20.19.2 均通过 22 项单元测试和两个离线引擎。
+
+并发版本也在仅启用回环接口的 Linux 桌面及连接隔离 Debian WSL 宿主的 Windows 客户端通过 35 张图、3 个外部代码块、设置即时更新和画布释放测试。两个环境的预览外部 HTTP(S) 请求均为 0。
+
 ## 平台和验证层级
 
 | 平台 | 已验证层级 |
@@ -36,7 +42,7 @@
 | Windows x64 | 独立 Node、Electron Node、Extension Development Host、成品 VSIX。1.148.0 是本机最低和验收版本。 |
 | Windows VS Code Remote/WSL | 1.148.0 客户端、WSL 扩展 1.104.7、Debian x64 工作区扩展宿主（Node 24.22.1）。成品 VSIX 从隔离的 Linux 扩展目录加载，通过 35 个图表、3 个外部代码块、进阶用例及外部文件更新。预览外部 HTTP(S) 请求为 0。 |
 | Linux 桌面（Debian WSLg x64） | 原生 Linux Node 单元测试和两个 WASM 引擎通过。实际 Linux VS Code 1.148.0 安装成品 VSIX，在仅有回环接口的环境通过原稿 35 个图表、3 个外部代码块、进阶用例及文件生命周期。WebGL 使用 SwiftShader，预览外部 HTTP(S) 请求为 0。 |
-| macOS | GitHub Actions 在 `e6703f3` 通过依赖安装、单元测试、VSIX 打包和两种 WASM 引擎测试。成品 VSIX 图形冒烟连上了 Electron DevTools，但尚未验收预览就因 `no workbench page` 超时。测试现在检查所有浏览器上下文，在找不到工作台时记录可用 DevTools 目标和 Electron 启动日志末尾。修订后的测试仍待在 macOS 运行。 [CI 日志](https://github.com/owent/markdown-chart-preview/actions/runs/46591981856/job/142451804019#step:8:1) |
+| macOS | GitHub Actions 在 `e6703f3` 通过依赖安装、单元测试、VSIX 打包和两种 WASM 引擎测试。图形冒烟连上 Electron DevTools 后，因 `no workbench page` 超时。修订后的测试会检查所有浏览器上下文，在 `10415e6` 运行时图形步骤仍失败。公开注解给出退出码，详细日志需要登录后读取。 [首次运行](https://github.com/owent/markdown-chart-preview/actions/runs/46591981856/job/142451804019#step:8:1) · [最新 macOS 运行](https://github.com/owent/markdown-chart-preview/actions/runs/46612619025/job/142521434562) |
 | VS Code for the Web | 当前清单需要桌面或远端 Node 扩展宿主。 |
 
 Linux 离线测试以 `unshare -Urn` 隔离桌面应用和扩展宿主的网络。命名空间只启用 `lo`，无 IPv4 或 IPv6 默认路由，测试连接公网 IP 失败。默认图形后端在该环境无法创建 WebGL 上下文，六个依赖 WebGL 的图块显示局部诊断。复验通过 `--use-gl=angle --use-angle=swiftshader` 启用软件 WebGL。Electron 在测试用户命名空间内以映射的 UID 0 启动，因此由测试启动器传入 `--no-sandbox`。 [Chromium SwiftShader 文档](https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md)

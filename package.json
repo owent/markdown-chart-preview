@@ -2,7 +2,7 @@
   "name": "markdown-chart-preview",
   "displayName": "Markdown Chart Preview",
   "description": "Render charts, diagrams, and referenced code offline in VS Code's built-in Markdown preview.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "owent",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://owent.net",
@@ -43,6 +43,38 @@
     "configuration": {
       "title": "Markdown Chart Preview",
       "properties": {
+        "markdownChartPreview.maxConcurrentHostJobs": {
+          "type": "integer",
+          "scope": "window",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Maximum active source jobs across previews in this extension host. D2 and PlantUML share one compiler slot within this limit."
+        },
+        "markdownChartPreview.maxQueuedHostJobs": {
+          "type": "integer",
+          "scope": "window",
+          "default": 32,
+          "minimum": 1,
+          "maximum": 64,
+          "description": "Maximum source jobs waiting in this extension host. Run Markdown Chart Preview: Retry Sources to process deferred work."
+        },
+        "markdownChartPreview.maxConcurrentPreviewRenders": {
+          "type": "integer",
+          "scope": "window",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 3,
+          "description": "Maximum chart draws in progress per Markdown preview. Keep this at 1 to favor editor responsiveness."
+        },
+        "markdownChartPreview.maxLiveWebGLCharts": {
+          "type": "integer",
+          "scope": "window",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 2,
+          "description": "Maximum WebGL charts in use per Markdown preview. Scroll one out of view to make room for another."
+        },
         "markdownChartPreview.theme": {
           "type": "string",
           "scope": "window",

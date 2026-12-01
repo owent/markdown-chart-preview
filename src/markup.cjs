@@ -56,7 +56,7 @@ function installMarkup(md, host) {
   md.renderer.render = function (tokens, options, env) {
     const batch = host.begin(env);
     const reserved = new Set(tokens.map((token) => token.meta?.mcp?.attrs?.id).filter(Boolean));
-    const frame = { batch, theme: host.theme?.() ?? 'vscode', reserved, used: new Set(), nextIds: new Map() };
+    const frame = { batch, theme: host.theme?.() ?? 'vscode', limits: host.previewLimits?.(), reserved, used: new Set(), nextIds: new Map() };
     renders.set(env, frame);
     try { return originalRender.call(this, tokens, options, env); }
     finally {
@@ -68,6 +68,14 @@ function installMarkup(md, host) {
   function renderBlock(token, renderer, kind, content) {
     token.attrJoin('class', `mcp-block mcp-${kind}`);
     return `<div${renderer.renderAttrs(token)}>${content}</div>\n`;
+  }
+
+  function setRenderer(block, renderer, limits) {
+    block.attrSet('data-mcp-renderer', renderer);
+    if (limits) {
+      block.attrSet('data-mcp-max-renders', String(limits.renders));
+      block.attrSet('data-mcp-max-webgl', String(limits.webgl));
+    }
   }
 
   const message = (text, error = true) => `<span class="mcp-message" role="${error ? 'alert' : 'status'}">${escape(text)}</span>`;
@@ -105,14 +113,15 @@ function installMarkup(md, host) {
 
     if (compiled) {
       if (!result.svg) return render(message(`Rendering ${type.name} diagram…`, false));
-      block.attrSet('data-mcp-renderer', 'svg');
+      setRenderer(block, 'svg', frame?.limits);
       return render(`<img alt="${escape(alt ?? `${type.name} diagram`)}" src="data:image/svg+xml;base64,${result.svg}">`);
     }
     if (result.source === undefined) return render(message(`Reading ${type.name} source…`, false), '-pending');
     try {
       if (kind === 'chart') {
-        block.attrSet('data-mcp-renderer', 'chart');
-        block.attrSet('data-mcp-chart', chartConfig(result.source));
+        const payload = chartConfig(result.source);
+        setRenderer(block, 'chart', frame?.limits);
+        block.attrSet('data-mcp-chart', payload);
         return render('');
       }
       if (kind === 'codeblock') return render(renderCode({ source: result.source, ref, attrs, highlight: options.highlight, escape }));
@@ -122,7 +131,7 @@ function installMarkup(md, host) {
         return render(`<pre class="mermaid">${content}</pre>`);
       }
       const frontend = parseOptions(kind, result.source, attrs);
-      block.attrSet('data-mcp-renderer', kind);
+      setRenderer(block, kind, frame?.limits);
       block.attrSet('data-mcp-options', frontend.payload);
       if (frontend.extensions?.length) block.attrSet('data-mcp-extensions', frontend.extensions.join(' '));
       if (frontend.webgl) block.attrSet('data-mcp-webgl', '');

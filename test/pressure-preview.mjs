@@ -63,7 +63,7 @@ export async function runPressure({ workspace, driver, until, frameFor, count, b
   const allFrames = await Promise.all(['Pressure duplicates', 'Pressure distinct', 'Pressure edits'].map(frameFor));
   assert.equal(new Set(allFrames.map((frame) => frame.url())).size, 3);
   const peak = await driver('diagnostics');
-  assert.ok(peak.peakPending <= 32 && peak.peakCacheBytes <= 64 * 1024 * 1024);
+  assert.ok(peak.peakActive <= 2 && peak.peakPending <= 32 && peak.peakCacheBytes <= 64 * 1024 * 1024);
   const previewHeap = await Promise.all(allFrames.map((frame) => frame.evaluate(() => performance.memory?.usedJSHeapSize ?? null)));
   const busyRenderers = await rendererStats(browser);
   console.log(`Pressure sample ${JSON.stringify({ baseline, peak, baselineRenderers, busyRenderers, previewHeap, firstBatchMs, d2Jobs: await count('D2 compile') - before })}`);

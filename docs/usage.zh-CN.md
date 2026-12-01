@@ -440,6 +440,21 @@ start -> next
 - 安装后的预览使用随包引擎、字体、图形库和地理数据。这些渲染器不加载远程图片、地图瓦片、自定义脚本或远程编译依赖。对于允许内嵌位图的位置，可使用 PNG、JPEG、GIF 或 WebP 数据 URL。D2 编译还可读取受支持的本地位图文件。
 - 使用桌面版 VS Code 或远端 Node 扩展宿主。纯 Web 扩展宿主无法运行本扩展。
 
+## 渲染并发
+
+在 VS Code **设置**中搜索 `@ext:owent.markdown-chart-preview` 可查看以下选项。更改会应用到已打开的预览。
+
+| 设置 | 默认值 | 可选范围 | 作用范围 |
+| --- | ---: | ---: | --- |
+| `markdownChartPreview.maxConcurrentHostJobs` | 2 | 1–4 | 单个扩展宿主中所有预览共享的活动源文件任务数。D2 和 PlantUML 合用其中一个编译槽。 |
+| `markdownChartPreview.maxQueuedHostJobs` | 32 | 1–64 | 单个扩展宿主中允许排队等待的源文件任务数。 |
+| `markdownChartPreview.maxConcurrentPreviewRenders` | 1 | 1–3 | 单个 Markdown 预览中正在执行的绘制任务数。 |
+| `markdownChartPreview.maxLiveWebGLCharts` | 2 | 1–2 | 单个预览中正在绘制或显示的 WebGL 图数。 |
+
+需要进一步节省资源时，可把宿主并发和 WebGL 图数设为 `1`，预览绘制并发保持为 `1`，等待队列可缩短到 `16`。队列满后，运行 **Markdown Chart Preview: Retry Sources** 可分批处理推迟的图块。降低上限时，正在执行的任务会在完成或取消结束后释放槽位。
+
+预览优先绘制可见区域。将 Chart.js 或 WebGL 图滚出视口，或隐藏整个预览，会释放对应画布。WebGL 图达到上限时，将其他 WebGL 图滚出视口即可腾出位置。内置 Mermaid 由 VS Code 调度，其他 VS Code 窗口、远端扩展宿主和应用也各自占用资源。
+
 ## 常见问题
 
 | 现象 | 检查方式 |
@@ -452,6 +467,6 @@ start -> next
 | 图表暂未出现 | 将图表滚动到可见区域。若为 WebGL 图，可先将其他 WebGL 图滚出视口。如果扩展无法创建 WebGL 上下文，可按图表需要改用不依赖 WebGL 的轨迹。 |
 | Mermaid 不可用 | 确认 VS Code 的内置 Mermaid 功能已启用，然后重新打开预览。 |
 
-每个源文件上限为 1 MiB。D2 和 PlantUML 允许最多 32 个依赖、8 层嵌套，展开后上限为 8 MiB。编译生成的 SVG 上限为 4 MiB。扩展宿主队列最多 32 项，单次重型编译限时 10 秒。单个预览可同时显示两张使用 WebGL 的图。
+每个源文件上限为 1 MiB。D2 和 PlantUML 允许最多 32 个依赖、8 层嵌套，展开后上限为 8 MiB。编译生成的 SVG 上限为 4 MiB，单次重型编译限时 10 秒。
 
 Chart.js、ECharts、Plotly 各有 100,000 个计入预算的数据点上限。ECharts 和 Plotly 单图最多 1,000 个系列或轨迹，Excalidraw 最多 5,000 个场景元素。draw.io 文件最多 64 页，每个压缩页解压后上限为 4 MiB，同时受 XML 结构和画布范围限制。 [验收记录与平台覆盖](verification.zh-CN.md)
